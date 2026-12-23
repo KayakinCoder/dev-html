@@ -1,0 +1,74 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 260" width="640" height="260" role="img">
+  <title>Virtual machines each carry a guest operating system on a hypervisor; containers share the host kernel through a container runtime</title>
+  <style>
+    .bg { fill: #fbfaf6; }
+    .box { fill: #f6f4ee; stroke: #1c2a33; }
+    .cache { fill: #e3eef2; stroke: #2b6c8a; }
+    .db { fill: #e9efdf; stroke: #5f7d3f; }
+    text { font: 14px system-ui, -apple-system, "Segoe UI", sans-serif; fill: #1c2a33; }
+    .sub { font: 11px ui-monospace, Menlo, Consolas, monospace; fill: #5c6b73; }
+    .req { fill: none; stroke: #1c2a33; stroke-width: 1.5; }
+    .req-head { fill: #1c2a33; }
+    .hit { fill: none; stroke: #2b6c8a; stroke-width: 1.5; }
+    .miss { fill: none; stroke: #b4532a; stroke-width: 1.5; stroke-dasharray: 5 4; }
+    .hit-head { fill: #2b6c8a; }
+    .miss-head { fill: #b4532a; }
+    .hit-text { fill: #2b6c8a; }
+    .miss-text { fill: #b4532a; }
+    @media (prefers-color-scheme: dark) {
+      .bg { fill: #13222d; }
+      .box { fill: #0f1b24; stroke: #dfe8ea; }
+      .cache { fill: #16323f; stroke: #6db6d6; }
+      .db { fill: #1f3024; stroke: #9cc27a; }
+      text { fill: #dfe8ea; }
+      .sub { fill: #8fa3ab; }
+      .req { stroke: #dfe8ea; } .req-head { fill: #dfe8ea; }
+      .hit { stroke: #6db6d6; } .hit-head, .hit-text { fill: #6db6d6; }
+      .miss { stroke: #ee8f62; } .miss-head, .miss-text { fill: #ee8f62; }
+    }
+  </style>
+  <defs>
+    <marker id="req" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="req-head" d="M0 0 L10 5 L0 10 z"/></marker>
+    <marker id="hit" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="hit-head" d="M0 0 L10 5 L0 10 z"/></marker>
+    <marker id="miss" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="miss-head" d="M0 0 L10 5 L0 10 z"/></marker>
+  </defs>
+  <rect class="bg" width="640" height="260"/>
+  <text x="160" y="26" text-anchor="middle">Virtual machines</text>
+  <text x="480" y="26" text-anchor="middle">Containers</text>
+  <rect class="box" x="20" y="40" width="134" height="132" rx="8"/>
+  <text class="sub" x="32" y="57">VM 1</text>
+  <rect class="box" x="32" y="64" width="110" height="32" rx="6"/>
+  <text x="87" y="85" text-anchor="middle">App</text>
+  <rect class="db" x="32" y="104" width="110" height="58" rx="6"/>
+  <text x="87" y="130" text-anchor="middle">Guest OS</text>
+  <text class="sub" x="87" y="148" text-anchor="middle">OWN KERNEL</text>
+  <rect class="box" x="166" y="40" width="134" height="132" rx="8"/>
+  <text class="sub" x="178" y="57">VM 2</text>
+  <rect class="box" x="178" y="64" width="110" height="32" rx="6"/>
+  <text x="233" y="85" text-anchor="middle">App</text>
+  <rect class="db" x="178" y="104" width="110" height="58" rx="6"/>
+  <text x="233" y="130" text-anchor="middle">Guest OS</text>
+  <text class="sub" x="233" y="148" text-anchor="middle">OWN KERNEL</text>
+  <rect class="cache" x="20" y="178" width="280" height="32" rx="6"/>
+  <text x="160" y="199" text-anchor="middle">Hypervisor</text>
+  <rect class="box" x="20" y="216" width="280" height="32" rx="6"/>
+  <text x="160" y="237" text-anchor="middle">Hardware</text>
+  <rect class="box" x="340" y="40" width="84" height="96" rx="8"/>
+  <text class="sub" x="382" y="57" text-anchor="middle">CONTAINER</text>
+  <rect class="box" x="350" y="72" width="64" height="32" rx="6"/>
+  <text x="382" y="93" text-anchor="middle">App</text>
+  <rect class="box" x="438" y="40" width="84" height="96" rx="8"/>
+  <text class="sub" x="480" y="57" text-anchor="middle">CONTAINER</text>
+  <rect class="box" x="448" y="72" width="64" height="32" rx="6"/>
+  <text x="480" y="93" text-anchor="middle">App</text>
+  <rect class="box" x="536" y="40" width="84" height="96" rx="8"/>
+  <text class="sub" x="578" y="57" text-anchor="middle">CONTAINER</text>
+  <rect class="box" x="546" y="72" width="64" height="32" rx="6"/>
+  <text x="578" y="93" text-anchor="middle">App</text>
+  <rect class="cache" x="340" y="142" width="280" height="30" rx="6"/>
+  <text x="480" y="162" text-anchor="middle">Container runtime</text>
+  <rect class="db" x="340" y="178" width="280" height="32" rx="6"/>
+  <text x="480" y="199" text-anchor="middle">Host OS · shared kernel</text>
+  <rect class="box" x="340" y="216" width="280" height="32" rx="6"/>
+  <text x="480" y="237" text-anchor="middle">Hardware</text>
+</svg>

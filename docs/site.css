@@ -1,0 +1,250 @@
+/* Shared stylesheet for every page. Loaded with a plain <link>, which works from file://.
+   Style: engineering blueprint with a cartographic palette. Thin rules, monospace labels,
+   a faint grid, rounded corners. Colours are named after map features: water, land, sand, flood.
+   Type scale: h1, h2, h3, body text, and the small monospace .label for subtext. Do not add sizes. */
+:root {
+  --paper: #f6f4ee; --panel: #fbfaf6; --ink: #1c2a33; --muted: #5c6b73;
+  --rule: #c3cbcd; --rule-strong: #7f8f96; --grid: rgba(28, 42, 51, .055);
+  --water: #2b6c8a; --land: #5f7d3f; --sand: #a87a2a; --flood: #b4532a;
+  --water-wash: #e3eef2; --land-wash: #e9efdf; --sand-wash: #f3ead6; --flood-wash: #f6e4da;
+  --mono: ui-monospace, "SF Mono", "Cascadia Mono", Menlo, Consolas, monospace;
+  --sans: system-ui, -apple-system, "Segoe UI", sans-serif;
+  --radius: 10px; --radius-sm: 6px;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --paper: #0f1b24; --panel: #13222d; --ink: #dfe8ea; --muted: #8fa3ab;
+    --rule: #2a3f4c; --rule-strong: #57707d; --grid: rgba(223, 232, 234, .05);
+    --water: #6db6d6; --land: #9cc27a; --sand: #dcb66a; --flood: #ee8f62;
+    --water-wash: #16323f; --land-wash: #1f3024; --sand-wash: #33301f; --flood-wash: #3a2a22;
+  }
+}
+
+* { box-sizing: border-box; }
+/* Always reserve room for the scrollbar, so short and long pages line up and nothing shifts between them. */
+html { scrollbar-gutter: stable; scroll-behavior: smooth; }
+body {
+  margin: 0; color: var(--ink); font: 16px/1.6 var(--sans);
+  background-color: var(--paper);
+  background-image: linear-gradient(var(--grid) 1px, transparent 1px), linear-gradient(90deg, var(--grid) 1px, transparent 1px);
+  background-size: 24px 24px;
+}
+a { color: var(--water); text-underline-offset: 3px; }
+:focus-visible { outline: 2px solid var(--water); outline-offset: 2px; }
+
+/* Small monospace label: the one subtext style. Use only where a drawing would carry an annotation. */
+.label { font: 500 11px/1.4 var(--mono); letter-spacing: .09em; text-transform: uppercase; color: var(--muted); }
+
+/* Header: a title strip like the top edge of a drawing sheet. */
+.sheet-header { border-bottom: 1px solid var(--rule-strong); background: var(--paper); }
+.sheet-header .inner { max-width: 1180px; margin: 0 auto; padding: 0 20px; display: flex; flex-wrap: wrap; align-items: stretch; }
+.sheet-name { padding: 14px 20px 14px 0; font: 600 13px/1.4 var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--ink); text-decoration: none; border-right: 1px solid var(--rule); }
+.sheet-nav { display: flex; flex-wrap: wrap; }
+.sheet-nav a { padding: 14px 18px; font: 500 12px/1.4 var(--mono); letter-spacing: .07em; text-transform: uppercase; color: var(--muted); text-decoration: none; border-right: 1px solid var(--rule); }
+.sheet-nav a:hover { color: var(--ink); background: var(--panel); }
+.sheet-nav a[aria-current="page"] { color: var(--ink); box-shadow: inset 0 -3px 0 var(--water); }
+
+main { max-width: 1180px; margin: 0 auto; padding: 44px 20px 72px; }
+main.narrow { max-width: 860px; }
+h1 { font-size: 34px; line-height: 1.15; letter-spacing: -.01em; margin: 0 0 14px; }
+h2 { font-size: 26px; line-height: 1.2; letter-spacing: -.005em; margin: 52px 0 10px; }
+h3 { font-size: 18px; line-height: 1.3; margin: 0 0 6px; }
+p { margin: 0 0 12px; max-width: 68ch; }
+/* Inline code: monospace at body size, no box, so it does not add a text size. */
+code { font-family: var(--mono); font-size: .92em; }
+
+/* Landing page */
+/* Text on the left, decorative contours in their own column on the right, so they never overlap. */
+.hero { display: grid; grid-template-columns: minmax(0, 1fr) 240px; gap: 40px; align-items: center; }
+.hero p { margin-bottom: 0; }
+.hero .contours { width: 100%; height: auto; color: var(--water); opacity: .38; pointer-events: none; }
+@media (max-width: 720px) { .hero { grid-template-columns: 1fr; } .hero .contours { display: none; } }
+.hero + .cards { margin-top: 40px; }
+
+/* Cards, side by side. One style for every page; a card that is a link (a.card) also gets a hover and an arrow.
+   .cards fits three across on a narrow page; .cards.wide fits two, and keeps a lone last card at half width (auto-fill). */
+.cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; margin: 24px 0 40px; }
+.cards.wide { grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); }
+.card { position: relative; display: block; padding: 16px 18px 18px; border: 1px solid var(--rule-strong); border-radius: var(--radius); background: var(--panel); color: var(--ink); text-decoration: none; }
+.card p { margin: 0; color: var(--muted); }
+a.card { transition: border-color .12s; }
+a.card:hover { border-color: var(--water); }
+a.card h3 { padding-right: 24px; }
+.card .go { position: absolute; top: 14px; right: 16px; font-family: var(--mono); color: var(--rule-strong); transition: transform .12s, color .12s; }
+a.card:hover .go { color: var(--water); transform: translateX(3px); }
+
+/* Numbered sections */
+.section { margin-top: 48px; padding-top: 14px; border-top: 1px solid var(--rule-strong); }
+.section > h2 { margin-top: 0; padding-top: 0; border-top: 0; }
+.section > .label { display: block; margin-bottom: 4px; }
+.section > .label b { font-weight: 500; color: var(--water); margin-right: 8px; }
+
+/* View tabs: switch between whole views. A ruled line with the current tab underlined, like the header navigation. */
+.tabs { display: flex; flex-wrap: wrap; margin-top: 16px; border-bottom: 1px solid var(--rule-strong); }
+.tabs a { margin-bottom: -1px; padding: 10px 18px; border-bottom: 3px solid transparent; font: 500 12px/1.4 var(--mono); letter-spacing: .07em; text-transform: uppercase; color: var(--muted); text-decoration: none; }
+.tabs a:hover { color: var(--ink); }
+.tabs a[aria-current="true"] { color: var(--ink); border-bottom-color: var(--water); }
+.view { margin-top: 20px; }
+
+/* Highlight buttons: change what a map highlights. The label sits outside; each option is its own button. */
+.lenses { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.lenses .label { margin-right: 4px; }
+.lenses button, .btn { font: 500 12px/1.4 var(--mono); letter-spacing: .06em; text-transform: uppercase; padding: 7px 14px; border: 1px solid var(--rule-strong); border-radius: var(--radius-sm); background: var(--panel); color: var(--ink); cursor: pointer; }
+.lenses button:hover, .btn:hover { border-color: var(--water); color: var(--water); }
+.lenses button[aria-pressed="true"], .btn[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: var(--paper); }
+
+/* Diagram sheet */
+.sheet { margin-top: 12px; border: 1px solid var(--rule-strong); border-radius: var(--radius); background: var(--panel); overflow-x: auto; }
+.sheet svg { display: block; width: 100%; min-width: 880px; height: auto; }
+.sheet text { font-family: var(--sans); fill: var(--ink); }
+.sheet .mono { font-family: var(--mono); letter-spacing: .08em; fill: var(--muted); }
+.sheet .frame { fill: none; stroke: var(--rule-strong); stroke-width: 1; }
+.sheet .tick { stroke: var(--rule-strong); stroke-width: 1; }
+.sheet .zone rect { fill: none; stroke: var(--rule-strong); stroke-width: 1; stroke-dasharray: 5 4; }
+/* Connecting lines: thin and dotted (tiny round dots), with a solid arrowhead. */
+.sheet .edge { fill: none; stroke: var(--rule-strong); stroke-width: 1.1; stroke-dasharray: .1 3; stroke-linecap: round; }
+.sheet .head { fill: var(--rule-strong); }
+.sheet .node { cursor: pointer; outline: none; -webkit-tap-highlight-color: transparent; }
+.sheet .node rect { fill: var(--paper); stroke: var(--ink); stroke-width: 1; }
+.sheet .node.charm rect { fill: var(--land-wash); stroke: var(--land); }
+.sheet .node.datagrid rect { fill: var(--water-wash); stroke: var(--water); }
+.sheet .node.shared rect { fill: var(--sand-wash); stroke: var(--sand); }
+.sheet .node.hi rect { fill: var(--flood-wash); stroke: var(--flood); }
+.sheet .edge.hi { stroke: var(--flood); stroke-width: 2; }
+.sheet .head.hi { fill: var(--flood); }
+.sheet .dim { opacity: .18; }
+/* System colours. A box, arrow, or swatch with class "own" takes the colour of its c-* class. */
+.c-charm { --c: var(--land);  --cw: var(--land-wash); }
+.c-admin { --c: var(--sand);  --cw: var(--sand-wash); }
+.c-api   { --c: var(--water); --cw: var(--water-wash); }
+.c-etl   { --c: var(--flood); --cw: var(--flood-wash); }
+/* ETL Detail map: one colour per phase. */
+.c-pre    { --c: var(--sand);  --cw: var(--sand-wash); }
+.c-run    { --c: var(--flood); --cw: var(--flood-wash); }
+.c-merge  { --c: var(--water); --cw: var(--water-wash); }
+.c-record { --c: var(--land);  --cw: var(--land-wash); }
+/* Infrastructure repositories (AZ Subscriptions view): no system colour, so their deploy arrows are grey. */
+.c-infra  { --c: var(--muted); --cw: var(--paper); }
+.sheet .node.own rect { fill: var(--cw); stroke: var(--c); }
+/* Hover and selection: the box's fill deepens a little toward its own colour (plain boxes toward ink).
+   The outline stays the same. Must come after the fill rules above. */
+.sheet .node:hover rect, .sheet .node.sel rect { fill: color-mix(in srgb, var(--cw, var(--paper)) 86%, var(--c, var(--ink))); }
+/* Lightened by mixing toward the panel colour, not by opacity: arrows that share a stretch of line
+   (such as the CHARM Service lane) would otherwise stack up and look darker than the rest. */
+.sheet .edge.own { stroke: color-mix(in srgb, var(--c) 78%, var(--panel)); stroke-width: 1.25; }
+.sheet .head.own { fill: color-mix(in srgb, var(--c) 85%, var(--panel)); }
+/* With one system highlighted, its arrows go full strength and a little heavier. */
+.sheet .edge.own.on { stroke: var(--c); stroke-width: 1.6; }
+.sheet .head.own.on { fill: var(--c); }
+.swatch.own { background: var(--cw); border-color: var(--c); }
+.lenses .swatch { display: inline-block; width: 14px; height: 10px; margin-right: 8px; vertical-align: -1px; }
+.sheet .badge circle { fill: var(--flood); }
+.sheet .badge text { fill: var(--paper); font: 700 11px var(--mono); text-anchor: middle; }
+
+/* Repositories and FAQ, below the architecture views. With a system highlighted, a .by-lens list shows only its cards. */
+.by-lens[data-lens="charm"] > .card:not([data-lenses~="charm"]),
+.by-lens[data-lens="admin"] > .card:not([data-lenses~="admin"]),
+.by-lens[data-lens="api"]   > .card:not([data-lenses~="api"]),
+.by-lens[data-lens="etl"]   > .card:not([data-lenses~="etl"]),
+.by-lens[data-lens="infra"] > .card:not([data-lenses~="infra"]),
+.by-lens[data-lens="dg-detail"] > .card:not([data-lenses~="dg-detail"]),
+.by-lens[data-lens="charm-detail"] > .card:not([data-lenses~="charm-detail"]),
+.by-lens[data-lens="all"] > .card[data-lenses~="infra"] { display: none; } /* last line: infrastructure cards do not show on the Overview */
+.repos, .faq { margin-top: 40px; }
+/* A section heading with a button beside it (Repositories + Visualize). */
+.section-head { display: flex; align-items: center; gap: 16px; }
+.section-head h3 { margin: 0; }
+/* Deploy arrows (Visualize): an overlay over the whole page, thicker than the map's route lines and curved
+   so they read as a temporary layer, not part of the map. They may cover other boxes; that is accepted. */
+.deploys { position: absolute; top: 0; left: 0; z-index: 10; pointer-events: none; overflow: visible; }
+.deploys path { fill: none; stroke: var(--c); stroke-width: 3.5; stroke-linecap: round; }
+.deploys circle, .deploys polygon { fill: var(--c); }
+/* auto-fill, not auto-fit: keeps empty columns, so a system with one repository shows a half-width card, not a full-width one. */
+.repos .cards { margin-top: 12px; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); }
+/* Repository cards: the GitHub link sits in the bottom-right corner, in the map's sub-line style (10px monospace, muted).
+   Cards in a row share a height, so flex pushes every link to the bottom and they line up. */
+.repos .card { display: flex; flex-direction: column; }
+.repo-link { margin-top: auto; align-self: flex-end; padding-top: 10px; font: 10px/1.4 var(--mono); letter-spacing: .08em; color: var(--muted); }
+.repo-link:hover { color: var(--water); }
+/* FAQ: full-width cards showing the question; click to open the answer. A + / − at the right shows which is which. */
+.faq .cards { margin-top: 12px; grid-template-columns: 1fr; gap: 10px; }
+.faq summary { list-style: none; cursor: pointer; position: relative; padding-right: 28px; }
+.faq summary::-webkit-details-marker { display: none; }
+.faq summary h3 { margin: 0; }
+.faq summary::after { content: "+"; position: absolute; top: 0; right: 0; font: 18px/1.3 var(--mono); color: var(--rule-strong); }
+.faq details[open] summary::after { content: "−"; }
+.faq details:hover { border-color: var(--water); }
+.faq details p { margin-top: 10px; max-width: none; }
+
+/* Below the diagram: explanation on the left, legend on the right. */
+.below { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(260px, 1fr); gap: 28px; margin-top: 20px; }
+@media (max-width: 820px) { .below { grid-template-columns: 1fr; } }
+.steps { list-style: none; margin: 8px 0 0; padding: 0; counter-reset: s; }
+.steps li { counter-increment: s; position: relative; padding: 7px 0 7px 40px; border-bottom: 1px solid var(--rule); }
+.steps li::before { content: counter(s, decimal-leading-zero); position: absolute; left: 0; top: 9px; font: 600 12px/1.4 var(--mono); color: var(--flood); }
+.legend { border: 1px solid var(--rule-strong); border-radius: var(--radius); background: var(--panel); }
+.legend > div { padding: 12px 14px; }
+.legend > div + div { border-top: 1px solid var(--rule); }
+.legend p { margin: 0; color: var(--muted); }
+.keys { list-style: none; margin: 6px 0 0; padding: 0; display: grid; gap: 5px; }
+.keys li { display: flex; align-items: center; gap: 10px; }
+.swatch { flex: none; width: 22px; height: 13px; border-radius: 4px; border: 1.25px solid var(--ink); background: var(--paper); }
+.swatch.charm { background: var(--land-wash); border-color: var(--land); }
+.swatch.datagrid { background: var(--water-wash); border-color: var(--water); }
+.swatch.shared { background: var(--sand-wash); border-color: var(--sand); }
+.swatch.hi { background: var(--flood-wash); border-color: var(--flood); }
+.swatch.zone { background: transparent; border: 1px dashed var(--rule-strong); }
+
+/* Plain table, ruled like a parts list. */
+table.parts { width: 100%; border-collapse: collapse; margin-top: 10px; }
+table.parts th { text-align: left; padding: 8px 12px 8px 0; border-bottom: 1px solid var(--rule-strong); font: 500 11px/1.4 var(--mono); letter-spacing: .09em; text-transform: uppercase; color: var(--muted); }
+table.parts td { padding: 9px 12px 9px 0; border-bottom: 1px solid var(--rule); vertical-align: top; }
+table.parts td:first-child { font-family: var(--mono); }
+
+/* Placeholder for content not written yet. Remove each one as its section is filled in. */
+.todo { padding: 12px 16px; border: 1.5px dashed var(--sand); border-radius: var(--radius-sm); background: var(--sand-wash); max-width: none; }
+.todo::before { content: "To write: "; font-weight: 700; }
+.diagram-placeholder { min-height: 360px; display: grid; place-items: center; text-align: center; }
+
+/* A highlighted note at the top of a view, such as the current-state note on AZ Subscriptions. */
+.note { margin-bottom: 16px; border-color: var(--flood); background: var(--flood-wash); }
+.note p { color: var(--ink); max-width: none; }
+
+/* Study pages. A .topic is one subject under a section heading: a .facts summary (what, when, pros, cons: the flashcard material), a diagram, then a short explanation. */
+.topic { margin-top: 36px; }
+.facts { display: grid; grid-template-columns: 76px minmax(0, 1fr); margin: 10px 0 16px; border: 1px solid var(--rule-strong); border-radius: var(--radius); background: var(--panel); }
+.facts dt, .facts dd { margin: 0; border-top: 1px solid var(--rule); }
+.facts dt { padding: 13px 0 10px 16px; font: 500 11px/1.4 var(--mono); letter-spacing: .09em; text-transform: uppercase; color: var(--muted); }
+.facts dd { padding: 10px 16px; }
+.facts dt:first-of-type, .facts dd:first-of-type { border-top: 0; }
+.facts ul { margin: 0; padding-left: 18px; }
+.diagram { margin: 16px 0; padding: 12px; border: 1px solid var(--rule-strong); border-radius: var(--radius); background: var(--panel); }
+.diagram img { display: block; width: 100%; max-width: 640px; height: auto; margin: 0 auto; }
+table.parts + p { margin-top: 14px; }
+
+/* Page contents: links to the sections of a long page. */
+.toc { margin: 20px 0 0; padding: 14px 18px; border: 1px solid var(--rule-strong); border-radius: var(--radius); background: var(--panel); }
+.toc ul { list-style: none; margin: 6px 0 0; padding: 0; }
+.toc ul ul { margin: 2px 0 4px; padding-left: 18px; }
+.toc li { padding: 2px 0; }
+.toc a { text-decoration: none; }
+.toc a:hover { text-decoration: underline; }
+/* Floating link back to the top of a long page. */
+.to-top, .toc-btn { position: fixed; right: 24px; bottom: 24px; z-index: 20; min-width: 72px; padding: 8px 14px; text-align: center; cursor: pointer; border: 1px solid var(--rule-strong); border-radius: var(--radius-sm); background: var(--panel); color: var(--ink); font: 500 12px/1.4 var(--mono); letter-spacing: .06em; text-transform: uppercase; text-decoration: none; }
+.to-top:hover, .toc-btn:hover { border-color: var(--water); color: var(--water); }
+/* Key insight: the one idea to take from a section. Starts with a lightbulb emoji in the text. */
+.insight { padding: 12px 16px; border: 1px solid var(--water); border-radius: var(--radius-sm); background: var(--water-wash); max-width: none; }
+/* Contents button and dialog, built by site.js on any page that has a .toc. The button sits just above the Top link. */
+.toc-btn { bottom: 68px; }
+.toc-modal { width: min(520px, calc(100% - 40px)); max-height: 80vh; padding: 0; overflow: auto; border: 1px solid var(--rule-strong); border-radius: var(--radius); background: var(--panel); color: var(--ink); }
+.toc-modal::backdrop { background: rgba(15, 27, 36, .5); }
+.toc-modal-head { position: sticky; top: 0; display: flex; align-items: center; justify-content: space-between; padding: 12px 16px; border-bottom: 1px solid var(--rule); background: var(--panel); }
+.toc-modal ul { list-style: none; margin: 0; padding: 8px 10px 12px; }
+.toc-modal ul ul { padding: 0 0 4px 18px; }
+.toc-modal a { display: block; padding: 4px 8px; border-radius: var(--radius-sm); text-decoration: none; }
+.toc-modal a:hover { background: var(--water-wash); }
+.toc-modal a[aria-current="true"] { background: var(--water-wash); color: var(--ink); font-weight: 600; box-shadow: inset 3px 0 0 var(--water); }
+/* Grouped table: each entry is a full-width title row followed by a row of details. */
+table.grouped td:first-child { font-family: inherit; }
+table.grouped .row-title { padding: 18px 0 2px; border-bottom: 0; font: 600 16px/1.4 var(--sans); letter-spacing: 0; text-transform: none; color: var(--ink); }
+table.grouped .row-title span { font-family: var(--mono); color: var(--water); margin-right: 10px; }

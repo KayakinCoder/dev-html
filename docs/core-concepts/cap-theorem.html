@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CAP Theorem | System Design</title>
+<link rel="stylesheet" href="../site.css">
+<script src="../site.js" defer></script>
+</head>
+<body id="top">
+<header class="sheet-header">
+  <div class="inner">
+    <a class="sheet-name" href="../index.html">System Design</a>
+    <nav class="sheet-nav" aria-label="Sections">
+      <a href="../core-concepts/index.html" aria-current="page">Core Concepts</a>
+      <a href="../key-technologies/index.html">Key Technologies</a>
+      <a href="../patterns/index.html">Patterns</a>
+    </nav>
+  </div>
+</header>
+
+<main class="narrow">
+  <p class="label"><a href="index.html">← Core Concepts</a></p>
+  <h1>CAP Theorem</h1>
+
+  <nav class="toc" aria-label="On this page">
+    <span class="label">On this page</span>
+    <ul>
+      <li><a href="#what-is-the-cap-theorem">What Is the CAP Theorem?</a></li>
+      <li><a href="#understanding-cap-through-an-example">Understanding CAP Through an Example</a>
+        <ul>
+          <li><a href="#when-to-choose-consistency">When to Choose Consistency</a></li>
+          <li><a href="#when-to-choose-availability">When to Choose Availability</a></li>
+        </ul>
+      </li>
+      <li><a href="#cap-theorem-in-system-design-interviews">CAP Theorem in System Design Interviews</a></li>
+      <li><a href="#advanced-cap-considerations">Advanced CAP Considerations</a>
+        <ul>
+          <li><a href="#example-1-ticketmaster">Example 1: Ticketmaster</a></li>
+          <li><a href="#example-2-tinder">Example 2: Tinder</a></li>
+          <li><a href="#different-levels-of-consistency">Different Levels of Consistency</a></li>
+        </ul>
+      </li>
+    </ul>
+  </nav>
+
+  <h2 id="what-is-the-cap-theorem">What Is the CAP Theorem?</h2>
+  <dl class="facts">
+    <dt>What</dt>
+    <dd>A distributed data store can guarantee only two of consistency, availability and partition tolerance at the same time.</dd>
+    <dt>C</dt>
+    <dd>Consistency: every read returns the latest write, whichever node answers.</dd>
+    <dt>A</dt>
+    <dd>Availability: every request to a working node gets a real answer, not an error or a timeout.</dd>
+    <dt>P</dt>
+    <dd>Partition tolerance: the system keeps running when the network between nodes fails.</dd>
+  </dl>
+  <p class="insight">💡 Networks fail, so partition tolerance is not optional. The real choice is what to do during a partition: stay consistent or stay available. When there is no partition, a system can be both.</p>
+
+  <h2 id="understanding-cap-through-an-example">Understanding CAP Through an Example</h2>
+  <p>A Postgres primary with one read replica. Writes go to the primary, which replicates them to the replica. A client reads directly from either one.</p>
+  <figure class="diagram"><img src="img/cap-theorem-1.svg" alt="A client reads from a Postgres primary or its read replica, and the primary replicates writes to the replica."></figure>
+  <p>Now the network between the primary and the replica fails. Both are still running and the client can still reach both, but replication has stopped. A write sets <code>x = 2</code> on the primary, and the replica still holds <code>x = 1</code>.</p>
+  <p>The client reads <code>x</code> from the replica. The replica has two options, and neither is free.</p>
+
+  <section class="topic" id="when-to-choose-consistency">
+    <h3>When to Choose Consistency</h3>
+    <dl class="facts">
+      <dt>What</dt>
+      <dd>The replica refuses to answer while it cannot confirm it is up to date. The client gets an error and must retry or read from the primary.</dd>
+      <dt>When</dt>
+      <dd>A wrong answer is worse than no answer: account balances, inventory, bookings, anything where acting on stale data causes real harm.</dd>
+      <dt>Pros</dt>
+      <dd><ul>
+        <li>No client ever sees stale data.</li>
+        <li>Simpler to reason about: one version of the truth.</li>
+      </ul></dd>
+      <dt>Cons</dt>
+      <dd><ul>
+        <li>Some requests fail during a partition.</li>
+        <li>Usually slower in normal operation too, because nodes must coordinate.</li>
+      </ul></dd>
+    </dl>
+    <figure class="diagram"><img src="img/cap-theorem-2.svg" alt="During the partition the primary holds x = 2 and the replica holds x = 1. A read from the primary returns 2, and a read from the replica returns an error."></figure>
+    <p>The same choice applies to writes. With synchronous replication the primary waits for the replica to confirm each write, so during the partition the primary stops accepting writes instead of letting the two drift apart.</p>
+  </section>
+
+  <section class="topic" id="when-to-choose-availability">
+    <h3>When to Choose Availability</h3>
+    <dl class="facts">
+      <dt>What</dt>
+      <dd>The replica answers with what it has. The client gets <code>x = 1</code>, which is stale.</dd>
+      <dt>When</dt>
+      <dd>A slightly old answer is better than no answer: social feeds, profiles, product listings, like counts.</dd>
+      <dt>Pros</dt>
+      <dd><ul>
+        <li>Every request gets an answer, even during a partition.</li>
+        <li>Faster and easier to scale, because nodes do not wait for each other.</li>
+      </ul></dd>
+      <dt>Cons</dt>
+      <dd><ul>
+        <li>Clients can see stale data, and two clients can see different values.</li>
+        <li>The application has to tolerate that.</li>
+      </ul></dd>
+    </dl>
+    <figure class="diagram"><img src="img/cap-theorem-3.svg" alt="During the partition the primary holds x = 2 and the replica holds x = 1. A read from the primary returns 2, and a read from the replica returns the stale value 1."></figure>
+    <p>This is what a Postgres replica with the default asynchronous replication does. When the partition heals, the replica catches up and the two agree again. That is eventual consistency.</p>
+  </section>
+
+  <h2 id="cap-theorem-in-system-design-interviews">CAP Theorem in System Design Interviews</h2>
+  <p>Decide early, as a non-functional requirement, because it shapes the rest of the design. The question to ask: does every read need to see the latest write?</p>
+  <table class="parts">
+    <tr><th>Choice</th><th>Design leans toward</th></tr>
+    <tr><td>Consistency</td><td>A single primary for writes, synchronous replication, transactions, reads from the primary, distributed locks where needed.</td></tr>
+    <tr><td>Availability</td><td>Read replicas, asynchronous replication, caches, CDNs, multiple regions, stores built for eventual consistency such as Cassandra or DynamoDB.</td></tr>
+  </table>
+  <p>Most systems favour availability. Choose consistency when you can name the harm that stale data would cause.</p>
+
+  <h2 id="advanced-cap-considerations">Advanced CAP Considerations</h2>
+  <p class="insight">💡 The choice is per feature, not per system. One product often needs consistency for a few operations and availability for everything else.</p>
+
+  <section class="topic" id="example-1-ticketmaster">
+    <h3>Example 1: Ticketmaster</h3>
+    <table class="parts">
+      <tr><th>Feature</th><th>Choice</th><th>Why</th></tr>
+      <tr><td>Booking a seat</td><td>Consistency</td><td>Two people must never buy the same seat. Failing the request is better than double booking.</td></tr>
+      <tr><td>Browsing events</td><td>Availability</td><td>An event description that is a few seconds old harms no one.</td></tr>
+    </table>
+  </section>
+
+  <section class="topic" id="example-2-tinder">
+    <h3>Example 2: Tinder</h3>
+    <table class="parts">
+      <tr><th>Feature</th><th>Choice</th><th>Why</th></tr>
+      <tr><td>Matching</td><td>Consistency</td><td>When two people like each other, both must see the match. A lost or one-sided match breaks the product.</td></tr>
+      <tr><td>Viewing profiles</td><td>Availability</td><td>A profile photo or bio that is briefly out of date is fine.</td></tr>
+    </table>
+  </section>
+
+  <section class="topic" id="different-levels-of-consistency">
+    <h3>Different Levels of Consistency</h3>
+    <p>Consistency is a range, not a yes or no. From strongest to weakest:</p>
+    <table class="parts">
+      <tr><th>Level</th><th>Guarantee</th><th>In the example</th></tr>
+      <tr><td>Strong</td><td>Every read sees the latest write.</td><td>Read only from the primary, or replicate synchronously.</td></tr>
+      <tr><td>Causal</td><td>Related events are seen in order: a reply never appears before the comment it answers.</td><td>The replica waits until it has the write a read depends on.</td></tr>
+      <tr><td>Read-your-writes</td><td>A user always sees their own changes. Others may see them later.</td><td>After a user writes, send that user's reads to the primary for a short time.</td></tr>
+      <tr><td>Eventual</td><td>Replicas agree at some point if writes stop.</td><td>Read from the replica and accept replication lag.</td></tr>
+    </table>
+    <p>Read-your-writes is the common middle ground: it removes the most visible staleness and keeps most reads on the replica.</p>
+  </section>
+</main>
+<a class="to-top" href="#top" aria-label="Return to top">↑ Top</a>
+</body>
+</html>

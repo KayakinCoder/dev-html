@@ -1,0 +1,533 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Caching | System Design</title>
+<link rel="stylesheet" href="../site.css">
+<script src="../site.js" defer></script>
+</head>
+<body id="top">
+<header class="sheet-header">
+  <div class="inner">
+    <a class="sheet-name" href="../index.html">System Design</a>
+    <nav class="sheet-nav" aria-label="Sections">
+      <a href="../core-concepts/index.html" aria-current="page">Core Concepts</a>
+      <a href="../key-technologies/index.html">Key Technologies</a>
+      <a href="../patterns/index.html">Patterns</a>
+    </nav>
+  </div>
+</header>
+
+<main class="narrow">
+  <p class="label"><a href="index.html">← Core Concepts</a></p>
+  <h1>Caching</h1>
+
+  <nav class="toc" aria-label="On this page">
+    <span class="label">On this page</span>
+    <ul>
+      <li><a href="#overview">Overview</a></li>
+      <li><a href="#where-to-cache">Where to Cache</a>
+        <ul>
+          <li><a href="#external-caching">External Caching</a></li>
+          <li><a href="#in-process-caching">In-Process Caching</a></li>
+          <li><a href="#client-side-caching">Client-Side Caching</a></li>
+          <li><a href="#cdn">CDN (Content Delivery Network)</a></li>
+        </ul>
+      </li>
+      <li><a href="#cache-architectures">Cache Architectures</a>
+        <ul>
+          <li><a href="#cache-aside-lazy-loading">Cache-Aside (Lazy Loading)</a></li>
+          <li><a href="#write-through-caching">Write-Through Caching</a></li>
+          <li><a href="#write-behind-write-back-caching">Write-Behind (Write-Back) Caching</a></li>
+          <li><a href="#read-through-caching">Read-Through Caching</a></li>
+        </ul>
+      </li>
+      <li><a href="#cache-eviction-policies">Cache Eviction Policies</a></li>
+      <li><a href="#cache-invalidation">Cache Invalidation</a>
+        <ul>
+          <li><a href="#eviction-vs-invalidation">Eviction vs Invalidation</a></li>
+          <li><a href="#invalidate-on-write">Invalidate on Write</a></li>
+          <li><a href="#event-driven-invalidation">Event-Driven Invalidation</a></li>
+          <li><a href="#versioned-keys">Versioned Keys</a></li>
+          <li><a href="#ttl-as-a-safety-net">TTL as a Safety Net</a></li>
+        </ul>
+      </li>
+      <li><a href="#common-caching-problems">Common Caching Problems</a>
+        <ul>
+          <li><a href="#cache-stampede-thundering-herd">Cache Stampede (Thundering Herd)</a></li>
+          <li><a href="#cache-consistency">Cache Consistency</a></li>
+          <li><a href="#hot-keys">Hot Keys</a></li>
+        </ul>
+      </li>
+      <li><a href="#aws-caching">AWS Caching</a>
+        <ul>
+          <li><a href="#elasticache">ElastiCache</a></li>
+          <li><a href="#dynamodb-dax">DynamoDB DAX</a></li>
+        </ul>
+      </li>
+      <li><a href="#caching-in-system-design-interviews">Caching in System Design Interviews</a>
+        <ul>
+          <li><a href="#when-to-bring-up-caching">When to Bring Up Caching</a></li>
+          <li><a href="#how-to-introduce-caching">How to Introduce Caching</a></li>
+        </ul>
+      </li>
+    </ul>
+  </nav>
+
+  <h2 id="overview">Overview</h2>
+  <p>A cache is a copy of data kept somewhere faster to reach than its origin. Caches are essential to systems that scale, for two reasons:</p>
+  <ul>
+    <li>They reduce load on the origin, which is usually a database.</li>
+    <li>They cut latency, because memory is much faster than disk and a nearby copy is faster than a distant one.</li>
+  </ul>
+  <p>Rough numbers for one read. They vary a lot with the query, the hardware and the load, so remember the orders of magnitude:</p>
+  <table class="parts">
+    <tr><th>Read from</th><th>Typical time</th></tr>
+    <tr><td>In-process memory</td><td>Well under a microsecond</td></tr>
+    <tr><td>Redis, same data centre</td><td>About 1 ms or less, most of it the network round trip</td></tr>
+    <tr><td>Postgres on SSD</td><td>A few milliseconds for a simple indexed lookup; tens to hundreds for heavier queries</td></tr>
+  </table>
+  <p>The price is that a cached copy can be stale, and keeping it fresh adds complexity.</p>
+
+  <h2 id="where-to-cache">Where to Cache</h2>
+
+  <section class="topic" id="external-caching">
+    <h3>External Caching</h3>
+    <dl class="facts">
+      <dt>What</dt>
+      <dd>A separate cache service, such as Redis or Memcached, that every app server reads and writes over the network.</dd>
+      <dt>When</dt>
+      <dd>The default choice once there is more than one app server. Use it for query results, computed objects, sessions and counters that all servers must agree on.</dd>
+      <dt>Pros</dt>
+      <dd><ul>
+        <li>One shared copy, so every server sees the same value.</li>
+        <li>Survives app restarts and deploys.</li>
+        <li>Scales on its own, separately from the app servers.</li>
+      </ul></dd>
+      <dt>Cons</dt>
+      <dd><ul>
+        <li>A network hop on every read, about 1 ms.</li>
+        <li>One more system to run, pay for and monitor.</li>
+        <li>If it goes down, all traffic falls through to the database.</li>
+      </ul></dd>
+    </dl>
+    <figure class="diagram"><img src="img/caching-1.svg" alt="A client calls a set of app servers, which check one shared external cache first and read the database only on a miss."></figure>
+    <p>The app checks the cache first. On a hit it returns the cached value. On a miss it reads the database, stores the result in the cache with a time limit, and returns it.</p>
+    <p>Because the cache absorbs most reads, the database is often sized for far less traffic than the system receives. Plan for the cache being empty or unavailable: a restart or outage sends the full read load to the database at once.</p>
+  </section>
+
+  <section class="topic" id="in-process-caching">
+    <h3>In-Process Caching</h3>
+    <dl class="facts">
+      <dt>What</dt>
+      <dd>A cache held in the app server's own memory, such as a map with a size limit. Libraries include Caffeine for Java and <code>functools.lru_cache</code> for Python.</dd>
+      <dt>When</dt>
+      <dd>Small, hot data that rarely changes and is read on almost every request: configuration, feature flags, lookup tables. Also as a first layer in front of an external cache.</dd>
+      <dt>Pros</dt>
+      <dd><ul>
+        <li>The fastest option: no network hop and no serialization.</li>
+        <li>Nothing extra to run.</li>
+        <li>Keeps working when the external cache or database is slow.</li>
+      </ul></dd>
+      <dt>Cons</dt>
+      <dd><ul>
+        <li>Each server has its own copy, so servers can disagree.</li>
+        <li>Hard to invalidate: a change must reach every server.</li>
+        <li>Limited by the process's memory, and lost on every restart or deploy.</li>
+        <li>The hit rate falls as servers are added, because each one warms its own cache.</li>
+      </ul></dd>
+    </dl>
+    <figure class="diagram"><img src="img/caching-2.svg" alt="Two app servers each hold their own in-memory cache and read the database only on a miss."></figure>
+    <p>A read is a lookup in local memory, so it costs almost nothing. The trade is consistency: when the data changes, each server keeps serving its old copy until that copy expires or the server is told to drop it.</p>
+    <p>Two common ways to live with that: give entries a short time limit, so servers disagree only briefly, or broadcast invalidations to all servers through a message channel.</p>
+  </section>
+
+  <section class="topic" id="client-side-caching">
+    <h3>Client-Side Caching</h3>
+    <dl class="facts">
+      <dt>What</dt>
+      <dd>Data stored on the user's device: the browser's HTTP cache, browser storage, or a mobile app's local storage. For HTTP it is controlled by response headers such as <code>Cache-Control</code> and <code>ETag</code>.</dd>
+      <dt>When</dt>
+      <dd>Static assets, data that can be a little stale, data that belongs to one user, and anything that should work offline.</dd>
+      <dt>Pros</dt>
+      <dd><ul>
+        <li>A hit makes no network request at all.</li>
+        <li>Removes that traffic from the servers entirely.</li>
+        <li>Lets the app work offline or on a poor connection.</li>
+      </ul></dd>
+      <dt>Cons</dt>
+      <dd><ul>
+        <li>The least control: once a response is cached, the server cannot take it back.</li>
+        <li>Not shared, so every user and device starts cold.</li>
+        <li>Storage is limited and the user can clear it at any time.</li>
+      </ul></dd>
+    </dl>
+    <figure class="diagram"><img src="img/caching-3.svg" alt="The client holds its own cache on the device and calls the app servers, which read the database, only on a miss."></figure>
+    <p>The server tells the client how long a response may be reused. <code>Cache-Control: max-age=3600</code> means reuse it for an hour without asking. After that the client can revalidate: it sends the <code>ETag</code> it holds, and the server answers <code>304 Not Modified</code> with no body if nothing changed.</p>
+    <p>Because a cached response cannot be recalled, the usual fix is to change the URL when the content changes. Put a version or content hash in the file name, cache it for a long time, and keep the page that links to it on a short time limit.</p>
+  </section>
+
+  <section class="topic" id="cdn">
+    <h3>CDN (Content Delivery Network)</h3>
+    <dl class="facts">
+      <dt>What</dt>
+      <dd>A network of edge servers spread around the world that cache content close to users. Examples are CloudFront, Cloudflare and Akamai.</dd>
+      <dt>When</dt>
+      <dd>Static content such as images, video, scripts and stylesheets, especially when users are spread across regions. Also public pages and API responses that are the same for everyone.</dd>
+      <dt>Pros</dt>
+      <dd><ul>
+        <li>Low latency for distant users, because the content travels a short distance.</li>
+        <li>Takes most traffic and bandwidth off the origin.</li>
+        <li>Absorbs traffic spikes.</li>
+      </ul></dd>
+      <dt>Cons</dt>
+      <dd><ul>
+        <li>Invalidation is slow: a purge has to reach every edge location.</li>
+        <li>A poor fit for personalized or fast-changing data.</li>
+        <li>Each edge location starts cold, so the first request there is a miss.</li>
+      </ul></dd>
+    </dl>
+    <figure class="diagram"><img src="img/caching-4.svg" alt="The client makes a short hop to a nearby CDN edge server, which fetches from the origin only on a miss."></figure>
+    <p>A request is routed to the nearest edge server. On a hit the edge answers directly. On a miss it fetches the content from the origin, which is the app servers or object storage, stores it with a time limit, and answers.</p>
+    <p>The gain is distance. A round trip across continents takes roughly 100 to 250 ms, and one to a nearby edge takes roughly 10 to 30 ms. As with client-side caching, versioned URLs avoid most purges.</p>
+  </section>
+
+  <h2 id="cache-architectures">Cache Architectures</h2>
+  <p>How the app, the cache and the database work together on reads and writes.</p>
+
+  <section class="topic" id="cache-aside-lazy-loading">
+    <h3>Cache-Aside (Lazy Loading)</h3>
+    <dl class="facts">
+      <dt>What</dt>
+      <dd>The app manages the cache itself. On a read it checks the cache, and on a miss it reads the database and stores the result. On a write it updates the database, then deletes the cache key.</dd>
+      <dt>When</dt>
+      <dd>The default. Fits most read-heavy workloads.</dd>
+      <dt>Pros</dt>
+      <dd><ul>
+        <li>Only data that is actually read gets cached.</li>
+        <li>If the cache is down, reads still work from the database.</li>
+        <li>Simple, and works with any cache.</li>
+      </ul></dd>
+      <dt>Cons</dt>
+      <dd><ul>
+        <li>The first read of each key is a miss and takes three trips.</li>
+        <li>Data can be stale until the key is deleted or expires.</li>
+        <li>Every piece of app code that reads or writes must follow the pattern.</li>
+      </ul></dd>
+    </dl>
+    <figure class="diagram"><img src="img/caching-5.svg" alt="The app servers check the cache, read the database on a miss, then store the result in the cache."></figure>
+    <p>On a write, delete the key instead of updating it. Two writers updating the cache can arrive in the wrong order and leave an old value behind. A delete just forces the next read to reload.</p>
+  </section>
+
+  <section class="topic" id="write-through-caching">
+    <h3>Write-Through Caching</h3>
+    <dl class="facts">
+      <dt>What</dt>
+      <dd>Every write goes to the cache, which writes it to the database before confirming. The cache and database change together.</dd>
+      <dt>When</dt>
+      <dd>Data is read soon after it is written and must be fresh, and slower writes are acceptable.</dd>
+      <dt>Pros</dt>
+      <dd><ul>
+        <li>The cache is never behind the database.</li>
+        <li>Reads of recently written data are always hits.</li>
+      </ul></dd>
+      <dt>Cons</dt>
+      <dd><ul>
+        <li>Writes are slower, because each one is two writes.</li>
+        <li>Caches data that may never be read.</li>
+        <li>The two writes are not atomic, so a failure between them still needs handling.</li>
+        <li>Redis cannot write to a database, so the app or a library has to do both writes (unless you use a managed write-through cache such as DynamoDB DAX, which sits in front of DynamoDB and does both for you).</li>
+      </ul></dd>
+    </dl>
+    <figure class="diagram"><img src="img/caching-6.svg" alt="The app servers write to the cache, which writes to the database straight away."></figure>
+    <p>In practice, with Redis, the cache does not write to the database. The diagram shows the logical flow. What teams actually build is one of these:</p>
+    <table class="parts">
+      <tr><th>Approach</th><th>How it works</th></tr>
+      <tr><td>App code</td><td>The most common. One data-access layer owns all writes for an entity: it writes the database, then sets the new value in Redis, and only then returns. Every caller goes through that layer.</td></tr>
+      <tr><td>Framework</td><td>The same thing done by a library, such as Spring's <code>@CachePut</code>, which updates the cache with the method's result on every write.</td></tr>
+      <tr><td>Cache that supports it</td><td>Some caches can call the database themselves through a writer you configure: Hazelcast, Apache Ignite, Ehcache. DynamoDB's DAX is a managed write-through cache.</td></tr>
+    </table>
+    <p>Usually paired with a time limit on entries, so data that is written but never read does not fill the cache.</p>
+  </section>
+
+  <section class="topic" id="write-behind-write-back-caching">
+    <h3>Write-Behind (Write-Back) Caching</h3>
+    <dl class="facts">
+      <dt>What</dt>
+      <dd>The app writes to the cache, which confirms at once and writes to the database later, usually in batches.</dd>
+      <dt>When</dt>
+      <dd>Very write-heavy data where losing a few recent writes is tolerable: view counts, likes, metrics.</dd>
+      <dt>Pros</dt>
+      <dd><ul>
+        <li>The fastest writes.</li>
+        <li>Batching cuts database load and absorbs spikes.</li>
+      </ul></dd>
+      <dt>Cons</dt>
+      <dd><ul>
+        <li>Writes not yet flushed are lost if the cache fails.</li>
+        <li>The database lags, so anything reading it directly sees old data.</li>
+        <li>The hardest of the four to operate and debug.</li>
+      </ul></dd>
+    </dl>
+    <figure class="diagram"><img src="img/caching-7.svg" alt="The app servers write to the cache, which writes to the database later."></figure>
+  </section>
+
+  <section class="topic" id="read-through-caching">
+    <h3>Read-Through Caching</h3>
+    <dl class="facts">
+      <dt>What</dt>
+      <dd>The app reads only from the cache. On a miss the cache itself loads the value from the database, stores it and returns it.</dd>
+      <dt>When</dt>
+      <dd>You want the loading logic in one place instead of in every caller. CDNs work this way.</dd>
+      <dt>Pros</dt>
+      <dd><ul>
+        <li>Simpler app code: one call, no miss handling.</li>
+        <li>Loading logic lives in one place.</li>
+      </ul></dd>
+      <dt>Cons</dt>
+      <dd><ul>
+        <li>Needs a cache or library that supports loaders.</li>
+        <li>The first read of each key is still a miss.</li>
+        <li>The cache sits in the read path, so the app has no fallback if it is down.</li>
+      </ul></dd>
+    </dl>
+    <figure class="diagram"><img src="img/caching-8.svg" alt="The app servers read from the cache, which reads the database on a miss."></figure>
+    <p>It is cache-aside with the miss handling moved from the app into the cache. It is often combined with write-through.</p>
+  </section>
+
+  <h2 id="cache-eviction-policies">Cache Eviction Policies</h2>
+  <p>A cache has limited memory. When it is full, the eviction policy decides which entry to remove to make room.</p>
+  <table class="parts grouped">
+    <tr><th>Removes</th><th>Good for</th><th>Weakness</th></tr>
+    <tr><th class="row-title" colspan="3"><span>LRU</span>Least Recently Used</th></tr>
+    <tr><td>The entry that has gone longest without being read.</td><td>The usual default. Recent use predicts future use for most workloads.</td><td>A one-off scan over many keys can push out the hot ones.</td></tr>
+    <tr><th class="row-title" colspan="3"><span>LFU</span>Least Frequently Used</th></tr>
+    <tr><td>The entry that has been read the fewest times.</td><td>Stable popularity, where a small set of keys stays hot.</td><td>Once-popular entries linger, and new entries are removed before they build a count.</td></tr>
+    <tr><th class="row-title" colspan="3"><span>FIFO</span>First In, First Out</th></tr>
+    <tr><td>The oldest entry, whether or not it is still being read.</td><td>Simple cases where entries are equally likely to be read.</td><td>Removes hot entries just because they are old.</td></tr>
+    <tr><th class="row-title" colspan="3"><span>TTL</span>Time To Live</th></tr>
+    <tr><td>Any entry older than its time limit.</td><td>Bounding how stale data can get.</td><td>Does not limit memory by itself, so pair it with one of the others.</td></tr>
+  </table>
+  <p>TTL is the odd one out. The other three act when the cache is full. TTL acts on age, which makes it a way to keep data fresh. Most caches use both: LRU for space, TTL for freshness.</p>
+
+  <h2 id="cache-invalidation">Cache Invalidation</h2>
+  <p>Removing or replacing a cached entry because the data behind it changed.</p>
+
+  <section class="topic" id="eviction-vs-invalidation">
+    <h3>Eviction vs Invalidation</h3>
+    <table class="parts">
+      <tr><th></th><th>Eviction</th><th>Invalidation</th></tr>
+      <tr><td>Question</td><td>The cache is full. What do I remove to make room?</td><td>The data changed. How do I stop serving the old copy?</td></tr>
+      <tr><td>Trigger</td><td>Memory pressure</td><td>A write to the underlying data</td></tr>
+      <tr><td>Removed entry</td><td>Still correct, just less valuable</td><td>Stale</td></tr>
+      <tr><td>Concern</td><td>Capacity and hit rate</td><td>Correctness and freshness</td></tr>
+      <tr><td>If wrong</td><td>More misses, slower</td><td>Users see wrong data</td></tr>
+    </table>
+    <p class="insight">💡 A cache with unlimited memory would never evict but would still need invalidation. A cache over data that never changes needs eviction but no invalidation.</p>
+  </section>
+
+  <section class="topic" id="invalidate-on-write">
+    <h3>Invalidate on Write</h3>
+    <dl class="facts">
+      <dt>What</dt>
+      <dd>The code that writes to the database deletes the cache key straight afterwards.</dd>
+      <dt>When</dt>
+      <dd>The default with cache-aside, when one service owns the data.</dd>
+      <dt>Pros</dt>
+      <dd><ul>
+        <li>Simple, and the cache is fresh almost immediately.</li>
+      </ul></dd>
+      <dt>Cons</dt>
+      <dd><ul>
+        <li>Every write path has to remember to do it.</li>
+        <li>If the delete fails, the entry stays stale.</li>
+      </ul></dd>
+    </dl>
+  </section>
+
+  <section class="topic" id="event-driven-invalidation">
+    <h3>Event-Driven Invalidation</h3>
+    <dl class="facts">
+      <dt>What</dt>
+      <dd>Changes are read from the database's change stream, or published to a message queue, and a consumer invalidates the affected keys.</dd>
+      <dt>When</dt>
+      <dd>Several services write the same data, or several caches hold it.</dd>
+      <dt>Pros</dt>
+      <dd><ul>
+        <li>Writers do not need to know which caches exist.</li>
+        <li>Catches every change, including ones made outside the app.</li>
+      </ul></dd>
+      <dt>Cons</dt>
+      <dd><ul>
+        <li>More infrastructure to run.</li>
+        <li>A short delay between the write and the invalidation.</li>
+      </ul></dd>
+    </dl>
+  </section>
+
+  <section class="topic" id="versioned-keys">
+    <h3>Versioned Keys</h3>
+    <dl class="facts">
+      <dt>What</dt>
+      <dd>The key includes a version, such as <code>user:42:v7</code>. A change writes under a new version, so the old entry is never read again and ages out.</dd>
+      <dt>When</dt>
+      <dd>Content that is replaced as a whole: static assets with a hash in the file name, CDN content, rendered pages.</dd>
+      <dt>Pros</dt>
+      <dd><ul>
+        <li>Nothing to delete and no race between readers and writers.</li>
+      </ul></dd>
+      <dt>Cons</dt>
+      <dd><ul>
+        <li>Readers must know the current version.</li>
+        <li>Old entries use memory until they are evicted.</li>
+      </ul></dd>
+    </dl>
+  </section>
+
+  <section class="topic" id="ttl-as-a-safety-net">
+    <h3>TTL as a Safety Net</h3>
+    <dl class="facts">
+      <dt>What</dt>
+      <dd>Every entry gets a time limit, even when it is also invalidated explicitly.</dd>
+      <dt>When</dt>
+      <dd>Always. It bounds how long a missed invalidation can stay wrong.</dd>
+      <dt>Pros</dt>
+      <dd><ul>
+        <li>Trivial to add, and it catches every kind of mistake eventually.</li>
+      </ul></dd>
+      <dt>Cons</dt>
+      <dd><ul>
+        <li>Data can be stale for up to the full time limit.</li>
+        <li>The value is a trade: shorter is fresher, longer has a better hit rate.</li>
+      </ul></dd>
+    </dl>
+  </section>
+
+  <h2 id="common-caching-problems">Common Caching Problems</h2>
+
+  <section class="topic" id="cache-stampede-thundering-herd">
+    <h3>Cache Stampede (Thundering Herd)</h3>
+    <dl class="facts">
+      <dt>What</dt>
+      <dd>A popular entry expires, and many requests miss at the same moment. All of them query the database to rebuild the same value.</dd>
+      <dt>Harm</dt>
+      <dd>A sudden burst of identical expensive queries that can overload the database.</dd>
+      <dt>Fixes</dt>
+      <dd><ul>
+        <li>Let one request rebuild the value while the others wait or get the old one.</li>
+        <li>Refresh popular entries before they expire.</li>
+        <li>Add random jitter to time limits so that keys do not all expire together.</li>
+      </ul></dd>
+    </dl>
+  </section>
+
+  <section class="topic" id="cache-consistency">
+    <h3>Cache Consistency</h3>
+    <dl class="facts">
+      <dt>What</dt>
+      <dd>The cache and the database disagree.</dd>
+      <dt>Cause</dt>
+      <dd>They are two separate systems, so a write to both is not atomic. A reader can also reload an old value in the gap between the database write and the cache delete.</dd>
+      <dt>Fixes</dt>
+      <dd><ul>
+        <li>Write the database first, then delete the cache key.</li>
+        <li>Keep time limits short, so any disagreement is brief.</li>
+        <li>For data that must be right, read from the database and skip the cache.</li>
+      </ul></dd>
+    </dl>
+  </section>
+
+  <section class="topic" id="hot-keys">
+    <h3>Hot Keys</h3>
+    <dl class="facts">
+      <dt>What</dt>
+      <dd>One key gets a large share of all traffic, such as a celebrity's profile. In a cache cluster each key lives on one node, so that node is overloaded while the others are idle.</dd>
+      <dt>Harm</dt>
+      <dd>Adding nodes does not help, because the load cannot be spread.</dd>
+      <dt>Fixes</dt>
+      <dd><ul>
+        <li>Replicate the hot key: store the same value on several cache nodes and spread reads across them.</li>
+        <li>Add an in-process cache in the app servers for the hottest keys, with a short time limit, so most reads never reach the cache cluster.</li>
+        <li>Rate limit requests for the key, so a surge cannot overwhelm the node that holds it.</li>
+      </ul></dd>
+    </dl>
+  </section>
+
+  <h2 id="aws-caching">AWS Caching</h2>
+  <p>The two AWS services to name in an interview, and the details worth knowing about each.</p>
+
+  <section class="topic" id="elasticache">
+    <h3>ElastiCache</h3>
+    <dl class="facts">
+      <dt>What</dt>
+      <dd>AWS's managed external cache. It is what "add Redis" means on AWS.</dd>
+      <dt>Engines</dt>
+      <dd>Valkey, Redis OSS and Memcached. Valkey is the open-source fork of Redis, and AWS prices it lower than the other two.</dd>
+      <dt>Options</dt>
+      <dd><ul>
+        <li>Serverless: no nodes to choose. It scales automatically, is always Multi-AZ, and is billed by use. Supports all three engines.</li>
+        <li>Node-based: you choose the node type, the number of nodes and the Availability Zones, and scale it yourself. Supports all three engines, including older versions.</li>
+        <li>Global Datastore: replication across Regions, with one primary Region for writes and up to two read-only secondary Regions.</li>
+      </ul></dd>
+      <dt>Limits</dt>
+      <dd><ul>
+        <li>Global Datastore is node-based only. Serverless does not support it.</li>
+        <li>Global Datastore works with Valkey and Redis OSS, not Memcached.</li>
+      </ul></dd>
+    </dl>
+    <p>Serverless is the simple default. Choose node-based when you need Global Datastore, an older engine version, or control over the nodes. With Global Datastore, replication to the other Regions takes under a second, and a secondary can be promoted to primary if the primary Region fails.</p>
+  </section>
+
+  <section class="topic" id="dynamodb-dax">
+    <h3>DynamoDB DAX</h3>
+    <dl class="facts">
+      <dt>What</dt>
+      <dd>DynamoDB Accelerator: a managed in-memory cache that sits in front of DynamoDB and speaks the DynamoDB API.</dd>
+      <dt>How</dt>
+      <dd>The app points at the DAX endpoint instead of DynamoDB. DAX is both read-through and write-through, so the app has no cache code at all.</dd>
+      <dt>Pros</dt>
+      <dd><ul>
+        <li>Reads drop from milliseconds to microseconds.</li>
+        <li>No cache-aside logic and no invalidation to write.</li>
+        <li>Fewer reads reach the table, which can lower DynamoDB cost.</li>
+      </ul></dd>
+      <dt>Cons</dt>
+      <dd><ul>
+        <li>Only works with DynamoDB.</li>
+        <li>Only eventually consistent reads are cached. Strongly consistent reads pass straight through to the table.</li>
+        <li>Not serverless: it is a cluster of nodes in your VPC, one primary plus read replicas, that you size yourself.</li>
+      </ul></dd>
+    </dl>
+    <p>Cached items expire after a time limit, five minutes by default. Use DAX for read-heavy DynamoDB tables that can tolerate slightly stale reads. Use ElastiCache when the data comes from anywhere else, or when you need Redis data structures.</p>
+  </section>
+
+  <h2 id="caching-in-system-design-interviews">Caching in System Design Interviews</h2>
+
+  <section class="topic" id="when-to-bring-up-caching">
+    <h3>When to Bring Up Caching</h3>
+    <p>Add a cache when you can point to the problem it solves:</p>
+    <ul>
+      <li>Reads far outnumber writes.</li>
+      <li>The same data is read again and again.</li>
+      <li>A query is expensive, or the latency target is tighter than the database can meet.</li>
+      <li>The data can be slightly stale.</li>
+    </ul>
+    <p>Leave it out when the workload is write-heavy, when every read must be current, or when the database already copes.</p>
+  </section>
+
+  <section class="topic" id="how-to-introduce-caching">
+    <h3>How to Introduce Caching</h3>
+    <ol class="steps">
+      <li>Name the bottleneck: which read is slow or too frequent.</li>
+      <li>Say what is cached and what the key is.</li>
+      <li>Choose where and how. Redis with cache-aside is the usual answer.</li>
+      <li>Set a time limit and an eviction policy. LRU is the default.</li>
+      <li>Say how entries are invalidated when the data changes.</li>
+      <li>Cover failure: what happens on a stampede, a hot key, or when the cache is down.</li>
+    </ol>
+  </section>
+</main>
+<a class="to-top" href="#top" aria-label="Return to top">↑ Top</a>
+</body>
+</html>

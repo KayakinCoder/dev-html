@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 220" width="640" height="220" role="img">
+  <title>Normal operation: the client reads from the primary or the replica, and the primary replicates to the replica</title>
+  <style>
+    .bg { fill: #fbfaf6; }
+    .box { fill: #f6f4ee; stroke: #1c2a33; }
+    .cache { fill: #e3eef2; stroke: #2b6c8a; }
+    .db { fill: #e9efdf; stroke: #5f7d3f; }
+    text { font: 14px system-ui, -apple-system, "Segoe UI", sans-serif; fill: #1c2a33; }
+    .sub { font: 11px ui-monospace, Menlo, Consolas, monospace; fill: #5c6b73; }
+    .req { fill: none; stroke: #1c2a33; stroke-width: 1.5; }
+    .req-head { fill: #1c2a33; }
+    .hit { fill: none; stroke: #2b6c8a; stroke-width: 1.5; }
+    .miss { fill: none; stroke: #b4532a; stroke-width: 1.5; stroke-dasharray: 5 4; }
+    .hit-head { fill: #2b6c8a; }
+    .miss-head { fill: #b4532a; }
+    .hit-text { fill: #2b6c8a; }
+    .miss-text { fill: #b4532a; }
+    @media (prefers-color-scheme: dark) {
+      .bg { fill: #13222d; }
+      .box { fill: #0f1b24; stroke: #dfe8ea; }
+      .cache { fill: #16323f; stroke: #6db6d6; }
+      .db { fill: #1f3024; stroke: #9cc27a; }
+      text { fill: #dfe8ea; }
+      .sub { fill: #8fa3ab; }
+      .req { stroke: #dfe8ea; } .req-head { fill: #dfe8ea; }
+      .hit { stroke: #6db6d6; } .hit-head, .hit-text { fill: #6db6d6; }
+      .miss { stroke: #ee8f62; } .miss-head, .miss-text { fill: #ee8f62; }
+    }
+  </style>
+  <defs>
+    <marker id="req" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="req-head" d="M0 0 L10 5 L0 10 z"/></marker>
+    <marker id="hit" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="hit-head" d="M0 0 L10 5 L0 10 z"/></marker>
+    <marker id="miss" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="miss-head" d="M0 0 L10 5 L0 10 z"/></marker>
+  </defs>
+  <rect class="bg" width="640" height="220"/>
+  <g transform="translate(100 0)">
+  <rect class="box" x="16" y="85" width="96" height="50" rx="8"/>
+  <text x="64" y="115" text-anchor="middle">Client</text>
+  <rect class="db" x="250" y="24" width="170" height="50" rx="8"/>
+  <text x="335" y="46" text-anchor="middle">Postgres primary</text>
+  <text class="sub" x="335" y="63" text-anchor="middle">READS + WRITES</text>
+  <rect class="db" x="250" y="146" width="170" height="50" rx="8"/>
+  <text x="335" y="168" text-anchor="middle">Read replica</text>
+  <text class="sub" x="335" y="185" text-anchor="middle">READS ONLY</text>
+  <path class="req" d="M112 100 L248 56" marker-end="url(#req)"/>
+  <path class="req" d="M112 120 L248 164" marker-end="url(#req)"/>
+  <path class="hit" d="M335 74 L335 144" marker-end="url(#hit)"/>
+  <text class="sub hit-text" x="346" y="114">REPLICATION</text>
+  </g>
+</svg>

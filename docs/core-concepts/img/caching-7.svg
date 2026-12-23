@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 220" width="640" height="220" role="img">
+  <title>Write-behind: the app writes to the cache, which writes to the database later in batches</title>
+  <style>
+    .bg { fill: #fbfaf6; }
+    .box { fill: #f6f4ee; stroke: #1c2a33; }
+    .cache { fill: #e3eef2; stroke: #2b6c8a; }
+    .db { fill: #e9efdf; stroke: #5f7d3f; }
+    text { font: 14px system-ui, -apple-system, "Segoe UI", sans-serif; fill: #1c2a33; }
+    .sub { font: 11px ui-monospace, Menlo, Consolas, monospace; fill: #5c6b73; }
+    .req { fill: none; stroke: #1c2a33; stroke-width: 1.5; }
+    .req-head { fill: #1c2a33; }
+    .hit { fill: none; stroke: #2b6c8a; stroke-width: 1.5; }
+    .miss { fill: none; stroke: #b4532a; stroke-width: 1.5; stroke-dasharray: 5 4; }
+    .hit-head { fill: #2b6c8a; }
+    .miss-head { fill: #b4532a; }
+    .hit-text { fill: #2b6c8a; }
+    .miss-text { fill: #b4532a; }
+    @media (prefers-color-scheme: dark) {
+      .bg { fill: #13222d; }
+      .box { fill: #0f1b24; stroke: #dfe8ea; }
+      .cache { fill: #16323f; stroke: #6db6d6; }
+      .db { fill: #1f3024; stroke: #9cc27a; }
+      text { fill: #dfe8ea; }
+      .sub { fill: #8fa3ab; }
+      .req { stroke: #dfe8ea; } .req-head { fill: #dfe8ea; }
+      .hit { stroke: #6db6d6; } .hit-head, .hit-text { fill: #6db6d6; }
+      .miss { stroke: #ee8f62; } .miss-head, .miss-text { fill: #ee8f62; }
+    }
+  </style>
+  <defs>
+    <marker id="req" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="req-head" d="M0 0 L10 5 L0 10 z"/></marker>
+    <marker id="hit" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="hit-head" d="M0 0 L10 5 L0 10 z"/></marker>
+    <marker id="miss" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="miss-head" d="M0 0 L10 5 L0 10 z"/></marker>
+  </defs>
+  <rect class="bg" width="640" height="220"/>
+  <!-- Two offset outlines behind the box show a horizontally scaled set of servers. -->
+  <rect class="box" x="28" y="73" width="140" height="50" rx="8"/>
+  <rect class="box" x="22" y="79" width="140" height="50" rx="8"/>
+  <rect class="box" x="16" y="85" width="140" height="50" rx="8"/>
+  <text x="86" y="115" text-anchor="middle">App servers</text>
+  <rect class="cache" x="250" y="85" width="140" height="50" rx="8"/>
+  <text x="320" y="115" text-anchor="middle">Cache</text>
+  <rect class="db" x="500" y="85" width="124" height="50" rx="8"/>
+  <text x="562" y="115" text-anchor="middle">Database</text>
+  <path class="hit" d="M170 110 L248 110" marker-end="url(#hit)"/>
+  <text class="sub hit-text" x="209" y="100" text-anchor="middle">1 · WRITE</text>
+  <path class="miss" d="M390 110 L498 110" marker-end="url(#miss)"/>
+  <text class="sub miss-text" x="444" y="100" text-anchor="middle">2 · LATER</text>
+</svg>

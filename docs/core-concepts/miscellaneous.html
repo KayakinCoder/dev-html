@@ -1,0 +1,190 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Miscellaneous | System Design</title>
+<link rel="stylesheet" href="../site.css">
+<script src="../site.js" defer></script>
+</head>
+<body id="top">
+<header class="sheet-header">
+  <div class="inner">
+    <a class="sheet-name" href="../index.html">System Design</a>
+    <nav class="sheet-nav" aria-label="Sections">
+      <a href="../core-concepts/index.html" aria-current="page">Core Concepts</a>
+      <a href="../key-technologies/index.html">Key Technologies</a>
+      <a href="../patterns/index.html">Patterns</a>
+    </nav>
+  </div>
+</header>
+
+<main class="narrow">
+  <p class="label"><a href="index.html">← Core Concepts</a></p>
+  <h1>Miscellaneous</h1>
+
+  <nav class="toc" aria-label="On this page">
+    <span class="label">On this page</span>
+    <ul>
+      <li><a href="#vm-vs-container">VM vs Container</a>
+        <ul>
+          <li><a href="#how-we-got-here">How We Got Here</a></li>
+          <li><a href="#local-development">Local Development</a></li>
+        </ul>
+      </li>
+      <li><a href="#dual-write-problem">Dual-Write Problem</a></li>
+      <li><a href="#backpressure">Backpressure</a></li>
+      <li><a href="#circuit-breaker">Circuit Breaker</a></li>
+      <li><a href="#idempotency">Idempotency</a></li>
+    </ul>
+  </nav>
+
+  <h2 id="vm-vs-container">VM vs Container</h2>
+  <dl class="facts">
+    <dt>VM</dt>
+    <dd>A virtual machine is a whole computer simulated in software. A hypervisor splits one physical machine into several, and each runs its own operating system with its own kernel.</dd>
+    <dt>Container</dt>
+    <dd>A container is an isolated process, packaged with the libraries and files it needs. It shares the host's kernel with every other container on the machine.</dd>
+    <dt>Both</dt>
+    <dd>Let many workloads share one machine without interfering with each other.</dd>
+  </dl>
+  <p class="insight">💡 A VM virtualizes the hardware. A container virtualizes the operating system.</p>
+  <figure class="diagram"><img src="img/miscellaneous-1.svg" alt="On the left, two virtual machines each hold an app and a guest operating system with its own kernel, on top of a hypervisor and hardware. On the right, three containers each hold an app, on top of a container runtime, a host operating system with a shared kernel, and hardware."></figure>
+  <table class="parts">
+    <tr><th></th><th>VM</th><th>Container</th></tr>
+    <tr><td>Kernel</td><td>Its own</td><td>Shared with the host</td></tr>
+    <tr><td>Size</td><td>Gigabytes</td><td>Megabytes</td></tr>
+    <tr><td>Start time</td><td>Tens of seconds to minutes</td><td>About a second or less</td></tr>
+    <tr><td>Isolation</td><td>Stronger: a separate kernel per VM</td><td>Weaker: a kernel bug can cross containers</td></tr>
+    <tr><td>Density</td><td>Tens per host</td><td>Hundreds per host</td></tr>
+    <tr><td>Can run</td><td>Any operating system</td><td>Only software built for the host's kernel</td></tr>
+    <tr><td>Good for</td><td>Strong isolation between tenants, a different operating system, legacy software</td><td>Packaging and shipping apps, fast scaling, many small services</td></tr>
+  </table>
+  <p>They are usually combined. In the cloud, containers run on VMs: the VM isolates one customer from another, and containers pack that customer's services onto it.</p>
+
+  <section class="topic" id="how-we-got-here">
+    <h3>How We Got Here</h3>
+    <p>The same idea, sharing one machine among many users, applied at a smaller scale each time.</p>
+    <table class="parts">
+      <tr><th>When</th><th>What happened</th></tr>
+      <tr><td>1960s</td><td>IBM builds virtual machines for its mainframes. One computer is large and very expensive, so it is divided among many users, and each gets what looks like a machine of their own.</td></tr>
+      <tr><td>Around 2000</td><td>VMware brings virtual machines to ordinary x86 servers. Companies consolidate many underused servers onto a few.</td></tr>
+      <tr><td>2006</td><td>AWS launches EC2 and rents VMs by the hour. This is the start of the public cloud.</td></tr>
+      <tr><td>2000s</td><td>Operating systems learn to isolate processes without a full VM: FreeBSD jails, Solaris Zones, then Linux namespaces and cgroups.</td></tr>
+      <tr><td>2013</td><td>Docker makes those Linux features easy to use and adds the image: one file that packages an app with everything it needs.</td></tr>
+      <tr><td>2014</td><td>Kubernetes arrives to run containers across many machines.</td></tr>
+    </table>
+    <p>A VM divides an expensive machine. A container divides an operating system. Each step made the unit smaller, cheaper and faster to start.</p>
+  </section>
+
+  <section class="topic" id="local-development">
+    <h3>Local Development</h3>
+    <p>The goal is the same in both eras: a development environment that matches production and is the same for everyone on the team.</p>
+    <table class="parts">
+      <tr><th></th><th>VM</th><th>Dev container</th></tr>
+      <tr><td>How</td><td>Vagrant reads a <code>Vagrantfile</code> and boots a Linux VM in VirtualBox. Ansible playbooks then install everything inside it.</td><td>A <code>devcontainer.json</code> file in the repository names an image and the tools to add. The editor builds the container and connects to it.</td></tr>
+      <tr><td>Setup time</td><td>Many minutes, since it installs a whole operating system</td><td>Seconds to a few minutes, mostly a cached image</td></tr>
+      <tr><td>Cost</td><td>Reserves a fixed share of memory and disk</td><td>Uses only what its processes use</td></tr>
+      <tr><td>Drift</td><td>VMs are long-lived, so each person's slowly diverges</td><td>Cheap to throw away and rebuild, so everyone stays the same</td></tr>
+    </table>
+    <p>My own path: about ten years ago I developed on a Windows machine inside a Linux VM, started by Vagrant on VirtualBox and provisioned with Ansible scripts. Today I use dev containers for the same job.</p>
+    <table class="parts">
+      <tr><th>Tool</th><th>Role</th></tr>
+      <tr><td>VirtualBox</td><td>The hypervisor. It runs the VM on the laptop.</td></tr>
+      <tr><td>Vagrant</td><td>Automates the VM: one command creates, starts or destroys it from a config file.</td></tr>
+      <tr><td>Ansible</td><td>Provisions the VM: installs packages and applies configuration from playbooks. Vagrant can run it automatically on first boot.</td></tr>
+    </table>
+    <p>On Windows and macOS the two meet. Containers need a Linux kernel, so Docker Desktop runs them inside a small Linux VM. The VM is still there, just hidden.</p>
+  </section>
+
+  <h2 id="dual-write-problem">Dual-Write Problem</h2>
+  <dl class="facts">
+    <dt>What</dt>
+    <dd>One operation has to change two separate systems, such as a database and a message queue, and no transaction covers both. If one write succeeds and the other fails, the two disagree for good.</dd>
+    <dt>When</dt>
+    <dd>Any time a service saves data and also publishes an event, updates a cache, or updates a search index.</dd>
+    <dt>Harm</dt>
+    <dd><ul>
+      <li>The order is saved but the event is never sent, so downstream services never hear of it.</li>
+      <li>Or the event is sent but the save rolls back, so they act on an order that does not exist.</li>
+    </ul></dd>
+    <dt>Fixes</dt>
+    <dd><ul>
+      <li>Transactional outbox: write the event to an outbox table in the same database transaction as the data. A separate process publishes from that table.</li>
+      <li>Change data capture: publish events by reading the database's change log, so the database write is the only write.</li>
+      <li>Make consumers idempotent, because both fixes can deliver an event more than once.</li>
+    </ul></dd>
+  </dl>
+  <figure class="diagram"><img src="img/miscellaneous-2.svg" alt="The app servers write to the database, which succeeds, then publish to the message queue, which fails. The order is saved but no event is sent."></figure>
+  <p>Swapping the order of the two writes does not help; it only changes which failure you get. The fix is always to turn two writes into one write plus a reliable follow-up.</p>
+
+  <h2 id="backpressure">Backpressure</h2>
+  <dl class="facts">
+    <dt>What</dt>
+    <dd>A way for a component that is falling behind to make whatever feeds it slow down, instead of accepting work it cannot finish.</dd>
+    <dt>When</dt>
+    <dd>A producer can be faster than its consumer: queues between services, stream processing, a spike in requests.</dd>
+    <dt>Harm</dt>
+    <dd>Without it, work piles up in an ever-growing queue. Latency climbs, memory runs out, and the consumer fails, which makes the pile-up worse.</dd>
+    <dt>Options</dt>
+    <dd><ul>
+      <li>Block: use a bounded queue, and make the producer wait when it is full.</li>
+      <li>Reject: refuse new work with an error such as HTTP 429, and let the caller retry later. Also called load shedding.</li>
+      <li>Drop: discard some work, such as the oldest or a sample, when losing it is acceptable.</li>
+      <li>Pull: the consumer asks for work when it is ready. Kafka consumers work this way.</li>
+    </ul></dd>
+  </dl>
+  <p class="insight">💡 Every queue needs a limit and a decision about what happens when it is reached. An unbounded queue hides the overload until it becomes an outage.</p>
+
+  <h2 id="circuit-breaker">Circuit Breaker</h2>
+  <dl class="facts">
+    <dt>What</dt>
+    <dd>A wrapper around calls to a dependency. When too many calls fail, it stops calling for a while and fails straight away instead.</dd>
+    <dt>When</dt>
+    <dd>Any remote call to a service that can be slow or down.</dd>
+    <dt>Pros</dt>
+    <dd><ul>
+      <li>Stops a failing dependency from tying up the caller's threads and connections, which is how one failure spreads through a system.</li>
+      <li>Gives the dependency room to recover instead of hammering it with retries.</li>
+      <li>Failing fast lets the caller fall back to a default or a cached value.</li>
+    </ul></dd>
+    <dt>Cons</dt>
+    <dd><ul>
+      <li>Thresholds and wait times need tuning: too sensitive and it trips on a blip.</li>
+      <li>Only useful if the caller has something sensible to do when the breaker is open.</li>
+    </ul></dd>
+  </dl>
+  <figure class="diagram"><img src="img/miscellaneous-3.svg" alt="A circuit breaker has three states. Closed: calls go through. When too many fail it becomes open: calls fail fast. After a wait it becomes half-open and lets a few trial calls through. If a trial succeeds it closes, and if a trial fails it opens again."></figure>
+  <table class="parts">
+    <tr><th>State</th><th>Behaviour</th></tr>
+    <tr><td>Closed</td><td>Normal. Calls go through and failures are counted.</td></tr>
+    <tr><td>Open</td><td>Calls fail immediately without reaching the dependency.</td></tr>
+    <tr><td>Half-open</td><td>After a wait, a few trial calls go through. Success closes the breaker; failure opens it again.</td></tr>
+  </table>
+  <p>The names come from electrical circuits, which makes them easy to mix up: closed means current flows, so calls go through.</p>
+
+  <h2 id="idempotency">Idempotency</h2>
+  <dl class="facts">
+    <dt>What</dt>
+    <dd>An operation is idempotent if doing it several times has the same effect as doing it once.</dd>
+    <dt>When</dt>
+    <dd>Anywhere a request or message can be repeated: client retries after a timeout, and queues that deliver at least once.</dd>
+    <dt>Harm</dt>
+    <dd>Without it, a retry repeats the effect. The classic case is a payment that times out, is retried, and charges the customer twice.</dd>
+    <dt>How</dt>
+    <dd><ul>
+      <li>Idempotency key: the client sends a unique id with the request. The server stores the id with the result, and returns the stored result if the id is seen again.</li>
+      <li>Unique constraint or upsert: let the database refuse or merge the duplicate.</li>
+      <li>Message ids: the consumer records the ids it has processed and skips repeats.</li>
+      <li>Design the operation as a set, not a change: "set balance to 50" can be repeated, "add 10" cannot.</li>
+    </ul></dd>
+  </dl>
+  <table class="parts">
+    <tr><th>Idempotent</th><th>Not idempotent</th></tr>
+    <tr><td><code>GET</code>, <code>PUT</code>, <code>DELETE</code></td><td><code>POST</code> that creates a record</td></tr>
+    <tr><td><code>SET x = 5</code></td><td><code>SET x = x + 1</code></td></tr>
+  </table>
+</main>
+<a class="to-top" href="#top" aria-label="Return to top">↑ Top</a>
+</body>
+</html>
