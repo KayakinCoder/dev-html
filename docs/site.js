@@ -18,7 +18,7 @@
   head.className = 'toc-modal-head';
   const title = document.createElement('span');
   title.className = 'label';
-  title.textContent = 'On this page';
+  title.textContent = 'On This Page';
   const close = document.createElement('button');
   close.type = 'button';
   close.className = 'btn';

@@ -204,7 +204,7 @@ Wrap a term in `<code>` wherever Markdown would use backticks. It gets a shaded,
 - The type scale is `h1`, `h2`, `h3`, body text and the small monospace `.label`. Do not add sizes.
 - Main section headings have no divider lines; spacing separates them.
 - Colours come from the CSS variables at the top of `site.css`, which also define dark mode. Do not hard-code colours in pages.
-- `site.css` still contains styles from the project it was copied from (map sheets, lenses, repository cards). They are unused here.
+- Remove a style from `site.css` when nothing uses it any more.
 
 ## Checking a Page
 
