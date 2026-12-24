@@ -18,9 +18,22 @@
     </nav>
   </div>
 </header>
+<nav class="bar" aria-label="Pages in this section">
+  <div class="inner">
+    <a href="index.html">Core Concepts</a>
+    <span class="sep" aria-hidden="true">/</span>
+    <details>
+      <summary>Caching</summary>
+      <ul>
+        <li><a href="caching.html" aria-current="page">Caching</a></li>
+        <li><a href="cap-theorem.html">CAP Theorem</a></li>
+        <li><a href="miscellaneous.html">Miscellaneous</a></li>
+      </ul>
+    </details>
+  </div>
+</nav>
 
-<main class="narrow">
-  <p class="label"><a href="index.html">← Core Concepts</a></p>
+<main>
   <h1>Caching</h1>
 
   <nav class="toc" aria-label="On this page">
@@ -82,10 +95,10 @@
     <li>They cut latency, because memory is much faster than disk and a nearby copy is faster than a distant one.</li>
   </ul>
   <p>Rough numbers for one read. They vary a lot with the query, the hardware and the load, so remember the orders of magnitude:</p>
-  <table class="parts">
-    <tr><th>Read from</th><th>Typical time</th></tr>
-    <tr><td>In-process memory</td><td>Well under a microsecond</td></tr>
-    <tr><td>Redis, same data centre</td><td>About 1 ms or less, most of it the network round trip</td></tr>
+  <table class="grid">
+    <tr><th>Read From</th><th>Typical Time</th></tr>
+    <tr><td>In-Process Memory</td><td>Well under a microsecond</td></tr>
+    <tr><td>Redis, Same Data Centre</td><td>About 1 ms or less, most of it the network round trip</td></tr>
     <tr><td>Postgres on SSD</td><td>A few milliseconds for a simple indexed lookup; tens to hundreds for heavier queries</td></tr>
   </table>
   <p>The price is that a cached copy can be stale, and keeping it fresh adds complexity.</p>
@@ -242,11 +255,11 @@
     </dl>
     <figure class="diagram"><img src="img/caching-6.svg" alt="The app servers write to the cache, which writes to the database straight away."></figure>
     <p>In practice, with Redis, the cache does not write to the database. The diagram shows the logical flow. What teams actually build is one of these:</p>
-    <table class="parts">
-      <tr><th>Approach</th><th>How it works</th></tr>
-      <tr><td>App code</td><td>The most common. One data-access layer owns all writes for an entity: it writes the database, then sets the new value in Redis, and only then returns. Every caller goes through that layer.</td></tr>
+    <table class="grid">
+      <tr><th>Approach</th><th>How It Works</th></tr>
+      <tr><td>App Code</td><td>The most common. One data-access layer owns all writes for an entity: it writes the database, then sets the new value in Redis, and only then returns. Every caller goes through that layer.</td></tr>
       <tr><td>Framework</td><td>The same thing done by a library, such as Spring's <code>@CachePut</code>, which updates the cache with the method's result on every write.</td></tr>
-      <tr><td>Cache that supports it</td><td>Some caches can call the database themselves through a writer you configure: Hazelcast, Apache Ignite, Ehcache. DynamoDB's DAX is a managed write-through cache.</td></tr>
+      <tr><td>Cache That Supports It</td><td>Some caches can call the database themselves through a writer you configure: Hazelcast, Apache Ignite, Ehcache. DynamoDB's DAX is a managed write-through cache.</td></tr>
     </table>
     <p>Usually paired with a time limit on entries, so data that is written but never read does not fill the cache.</p>
   </section>
@@ -298,16 +311,12 @@
 
   <h2 id="cache-eviction-policies">Cache Eviction Policies</h2>
   <p>A cache has limited memory. When it is full, the eviction policy decides which entry to remove to make room.</p>
-  <table class="parts grouped">
-    <tr><th>Removes</th><th>Good for</th><th>Weakness</th></tr>
-    <tr><th class="row-title" colspan="3"><span>LRU</span>Least Recently Used</th></tr>
-    <tr><td>The entry that has gone longest without being read.</td><td>The usual default. Recent use predicts future use for most workloads.</td><td>A one-off scan over many keys can push out the hot ones.</td></tr>
-    <tr><th class="row-title" colspan="3"><span>LFU</span>Least Frequently Used</th></tr>
-    <tr><td>The entry that has been read the fewest times.</td><td>Stable popularity, where a small set of keys stays hot.</td><td>Once-popular entries linger, and new entries are removed before they build a count.</td></tr>
-    <tr><th class="row-title" colspan="3"><span>FIFO</span>First In, First Out</th></tr>
-    <tr><td>The oldest entry, whether or not it is still being read.</td><td>Simple cases where entries are equally likely to be read.</td><td>Removes hot entries just because they are old.</td></tr>
-    <tr><th class="row-title" colspan="3"><span>TTL</span>Time To Live</th></tr>
-    <tr><td>Any entry older than its time limit.</td><td>Bounding how stale data can get.</td><td>Does not limit memory by itself, so pair it with one of the others.</td></tr>
+  <table class="grid">
+    <tr><th>Policy</th><th>Removes</th><th>Good For</th><th>Weakness</th></tr>
+    <tr><td>LRU (Least Recently Used)</td><td>The entry that has gone longest without being read.</td><td>The usual default. Recent use predicts future use for most workloads.</td><td>A one-off scan over many keys can push out the hot ones.</td></tr>
+    <tr><td>LFU (Least Frequently Used)</td><td>The entry that has been read the fewest times.</td><td>Stable popularity, where a small set of keys stays hot.</td><td>Once-popular entries linger, and new entries are removed before they build a count.</td></tr>
+    <tr><td>FIFO (First In, First Out)</td><td>The oldest entry, whether or not it is still being read.</td><td>Simple cases where entries are equally likely to be read.</td><td>Removes hot entries just because they are old.</td></tr>
+    <tr><td>TTL (Time To Live)</td><td>Any entry older than its time limit.</td><td>Bounding how stale data can get.</td><td>Does not limit memory by itself, so pair it with one of the others.</td></tr>
   </table>
   <p>TTL is the odd one out. The other three act when the cache is full. TTL acts on age, which makes it a way to keep data fresh. Most caches use both: LRU for space, TTL for freshness.</p>
 
@@ -316,13 +325,13 @@
 
   <section class="topic" id="eviction-vs-invalidation">
     <h3>Eviction vs Invalidation</h3>
-    <table class="parts">
+    <table class="grid">
       <tr><th></th><th>Eviction</th><th>Invalidation</th></tr>
       <tr><td>Question</td><td>The cache is full. What do I remove to make room?</td><td>The data changed. How do I stop serving the old copy?</td></tr>
       <tr><td>Trigger</td><td>Memory pressure</td><td>A write to the underlying data</td></tr>
-      <tr><td>Removed entry</td><td>Still correct, just less valuable</td><td>Stale</td></tr>
+      <tr><td>Removed Entry</td><td>Still correct, just less valuable</td><td>Stale</td></tr>
       <tr><td>Concern</td><td>Capacity and hit rate</td><td>Correctness and freshness</td></tr>
-      <tr><td>If wrong</td><td>More misses, slower</td><td>Users see wrong data</td></tr>
+      <tr><td>If Wrong</td><td>More misses, slower</td><td>Users see wrong data</td></tr>
     </table>
     <p class="insight">💡 A cache with unlimited memory would never evict but would still need invalidation. A cache over data that never changes needs eviction but no invalidation.</p>
   </section>
@@ -527,6 +536,11 @@
       <li>Cover failure: what happens on a stampede, a hot key, or when the cache is down.</li>
     </ol>
   </section>
+
+  <nav class="pager" aria-label="Previous and next">
+    <a class="card" href="index.html"><span class="label">← Core Concepts</span><h3>All Pages</h3></a>
+    <a class="card next" href="cap-theorem.html"><span class="label">Next →</span><h3>CAP Theorem</h3></a>
+  </nav>
 </main>
 <a class="to-top" href="#top" aria-label="Return to top">↑ Top</a>
 </body>

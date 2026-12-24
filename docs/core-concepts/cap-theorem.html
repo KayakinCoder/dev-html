@@ -18,9 +18,22 @@
     </nav>
   </div>
 </header>
+<nav class="bar" aria-label="Pages in this section">
+  <div class="inner">
+    <a href="index.html">Core Concepts</a>
+    <span class="sep" aria-hidden="true">/</span>
+    <details>
+      <summary>CAP Theorem</summary>
+      <ul>
+        <li><a href="caching.html">Caching</a></li>
+        <li><a href="cap-theorem.html" aria-current="page">CAP Theorem</a></li>
+        <li><a href="miscellaneous.html">Miscellaneous</a></li>
+      </ul>
+    </details>
+  </div>
+</nav>
 
-<main class="narrow">
-  <p class="label"><a href="index.html">← Core Concepts</a></p>
+<main>
   <h1>CAP Theorem</h1>
 
   <nav class="toc" aria-label="On this page">
@@ -109,8 +122,8 @@
 
   <h2 id="cap-theorem-in-system-design-interviews">CAP Theorem in System Design Interviews</h2>
   <p>Decide early, as a non-functional requirement, because it shapes the rest of the design. The question to ask: does every read need to see the latest write?</p>
-  <table class="parts">
-    <tr><th>Choice</th><th>Design leans toward</th></tr>
+  <table class="grid">
+    <tr><th>Choice</th><th>Design Leans Toward</th></tr>
     <tr><td>Consistency</td><td>A single primary for writes, synchronous replication, transactions, reads from the primary, distributed locks where needed.</td></tr>
     <tr><td>Availability</td><td>Read replicas, asynchronous replication, caches, CDNs, multiple regions, stores built for eventual consistency such as Cassandra or DynamoDB.</td></tr>
   </table>
@@ -121,34 +134,39 @@
 
   <section class="topic" id="example-1-ticketmaster">
     <h3>Example 1: Ticketmaster</h3>
-    <table class="parts">
+    <table class="grid">
       <tr><th>Feature</th><th>Choice</th><th>Why</th></tr>
-      <tr><td>Booking a seat</td><td>Consistency</td><td>Two people must never buy the same seat. Failing the request is better than double booking.</td></tr>
-      <tr><td>Browsing events</td><td>Availability</td><td>An event description that is a few seconds old harms no one.</td></tr>
+      <tr><td>Booking a Seat</td><td>Consistency</td><td>Two people must never buy the same seat. Failing the request is better than double booking.</td></tr>
+      <tr><td>Browsing Events</td><td>Availability</td><td>An event description that is a few seconds old harms no one.</td></tr>
     </table>
   </section>
 
   <section class="topic" id="example-2-tinder">
     <h3>Example 2: Tinder</h3>
-    <table class="parts">
+    <table class="grid">
       <tr><th>Feature</th><th>Choice</th><th>Why</th></tr>
       <tr><td>Matching</td><td>Consistency</td><td>When two people like each other, both must see the match. A lost or one-sided match breaks the product.</td></tr>
-      <tr><td>Viewing profiles</td><td>Availability</td><td>A profile photo or bio that is briefly out of date is fine.</td></tr>
+      <tr><td>Viewing Profiles</td><td>Availability</td><td>A profile photo or bio that is briefly out of date is fine.</td></tr>
     </table>
   </section>
 
   <section class="topic" id="different-levels-of-consistency">
     <h3>Different Levels of Consistency</h3>
     <p>Consistency is a range, not a yes or no. From strongest to weakest:</p>
-    <table class="parts">
-      <tr><th>Level</th><th>Guarantee</th><th>In the example</th></tr>
+    <table class="grid">
+      <tr><th>Level</th><th>Guarantee</th><th>In the Example</th></tr>
       <tr><td>Strong</td><td>Every read sees the latest write.</td><td>Read only from the primary, or replicate synchronously.</td></tr>
       <tr><td>Causal</td><td>Related events are seen in order: a reply never appears before the comment it answers.</td><td>The replica waits until it has the write a read depends on.</td></tr>
-      <tr><td>Read-your-writes</td><td>A user always sees their own changes. Others may see them later.</td><td>After a user writes, send that user's reads to the primary for a short time.</td></tr>
+      <tr><td>Read-Your-Writes</td><td>A user always sees their own changes. Others may see them later.</td><td>After a user writes, send that user's reads to the primary for a short time.</td></tr>
       <tr><td>Eventual</td><td>Replicas agree at some point if writes stop.</td><td>Read from the replica and accept replication lag.</td></tr>
     </table>
     <p>Read-your-writes is the common middle ground: it removes the most visible staleness and keeps most reads on the replica.</p>
   </section>
+
+  <nav class="pager" aria-label="Previous and next">
+    <a class="card" href="caching.html"><span class="label">← Previous</span><h3>Caching</h3></a>
+    <a class="card next" href="miscellaneous.html"><span class="label">Next →</span><h3>Miscellaneous</h3></a>
+  </nav>
 </main>
 <a class="to-top" href="#top" aria-label="Return to top">↑ Top</a>
 </body>

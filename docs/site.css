@@ -10,6 +10,9 @@
   --mono: ui-monospace, "SF Mono", "Cascadia Mono", Menlo, Consolas, monospace;
   --sans: system-ui, -apple-system, "Segoe UI", sans-serif;
   --radius: 10px; --radius-sm: 6px;
+  /* Page widths. The header and wide diagrams use --wide, which leaves exactly 1200px inside a diagram's border and padding.
+     Text, tables, boxes and cards share a centred --text column. */
+  --wide: 1226px; --text: 960px; --inset: max(0px, calc((100% - var(--text)) / 2));
 }
 @media (prefers-color-scheme: dark) {
   :root {
@@ -37,21 +40,23 @@ a { color: var(--water); text-underline-offset: 3px; }
 
 /* Header: a title strip like the top edge of a drawing sheet. */
 .sheet-header { border-bottom: 1px solid var(--rule-strong); background: var(--paper); }
-.sheet-header .inner { max-width: 1180px; margin: 0 auto; padding: 0 20px; display: flex; flex-wrap: wrap; align-items: stretch; }
+.sheet-header .inner { max-width: calc(var(--wide) + 40px); margin: 0 auto; padding: 0 20px; display: flex; flex-wrap: wrap; align-items: stretch; }
 .sheet-name { padding: 14px 20px 14px 0; font: 600 13px/1.4 var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--ink); text-decoration: none; border-right: 1px solid var(--rule); }
 .sheet-nav { display: flex; flex-wrap: wrap; }
 .sheet-nav a { padding: 14px 18px; font: 500 12px/1.4 var(--mono); letter-spacing: .07em; text-transform: uppercase; color: var(--muted); text-decoration: none; border-right: 1px solid var(--rule); }
 .sheet-nav a:hover { color: var(--ink); background: var(--panel); }
 .sheet-nav a[aria-current="page"] { color: var(--ink); box-shadow: inset 0 -3px 0 var(--water); }
 
-main { max-width: 1180px; margin: 0 auto; padding: 44px 20px 72px; }
-main.narrow { max-width: 860px; }
+main { max-width: calc(var(--wide) + 40px); margin: 0 auto; padding: 44px 20px 72px; }
+/* Everything sits in the text column except .wide diagrams. Paragraphs stop a little earlier, for a comfortable line length. */
+main > :not(.topic, .wide), .topic > :not(.wide) { max-width: var(--text); margin-left: var(--inset); }
+main > p:not(.todo, .insight), .topic > p:not(.todo, .insight) { max-width: 80ch; }
 h1 { font-size: 34px; line-height: 1.15; letter-spacing: -.01em; margin: 0 0 14px; }
 h2 { font-size: 26px; line-height: 1.2; letter-spacing: -.005em; margin: 52px 0 10px; }
 h3 { font-size: 18px; line-height: 1.3; margin: 0 0 6px; }
 p { margin: 0 0 12px; max-width: 68ch; }
-/* Inline code: monospace at body size, no box, so it does not add a text size. */
-code { font-family: var(--mono); font-size: .92em; }
+/* Inline code, like backticks in Markdown: wrap the text in <code>. The shading is mixed from the text colour, so it works on any background and in dark mode. */
+code { font-family: var(--mono); padding: .15em .4em; border-radius: 4px; background: color-mix(in srgb, var(--ink) 10%, transparent); font-size: .875em; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
 
 /* Landing page */
 /* Text on the left, decorative contours in their own column on the right, so they never overlap. */
@@ -61,10 +66,8 @@ code { font-family: var(--mono); font-size: .92em; }
 @media (max-width: 720px) { .hero { grid-template-columns: 1fr; } .hero .contours { display: none; } }
 .hero + .cards { margin-top: 40px; }
 
-/* Cards, side by side. One style for every page; a card that is a link (a.card) also gets a hover and an arrow.
-   .cards fits three across on a narrow page; .cards.wide fits two, and keeps a lone last card at half width (auto-fill). */
-.cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; margin: 24px 0 40px; }
-.cards.wide { grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); }
+/* Cards, side by side: three across at full width. One style for every page; a card that is a link (a.card) also gets a hover and an arrow. */
+.cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(280px, 100%), 1fr)); gap: 16px; margin: 24px 0 40px; }
 .card { position: relative; display: block; padding: 16px 18px 18px; border: 1px solid var(--rule-strong); border-radius: var(--radius); background: var(--panel); color: var(--ink); text-decoration: none; }
 .card p { margin: 0; color: var(--muted); }
 a.card { transition: border-color .12s; }
@@ -195,11 +198,19 @@ a.card:hover .go { color: var(--water); transform: translateX(3px); }
 .swatch.hi { background: var(--flood-wash); border-color: var(--flood); }
 .swatch.zone { background: transparent; border: 1px dashed var(--rule-strong); }
 
-/* Plain table, ruled like a parts list. */
-table.parts { width: 100%; border-collapse: collapse; margin-top: 10px; }
-table.parts th { text-align: left; padding: 8px 12px 8px 0; border-bottom: 1px solid var(--rule-strong); font: 500 11px/1.4 var(--mono); letter-spacing: .09em; text-transform: uppercase; color: var(--muted); }
-table.parts td { padding: 9px 12px 9px 0; border-bottom: 1px solid var(--rule); vertical-align: top; }
-table.parts td:first-child { font-family: var(--mono); }
+/* Grid table: the standard table. Solid background so the page grid doesn't show through, every cell boxed, rounded outer border,
+   header row and first column shaded. The first column is the row's label.
+   Only the top and bottom margins are set here: the side margin comes from the text column rule above. */
+table.grid { width: min(100%, var(--text)); margin-top: 12px; margin-bottom: 16px; background: var(--panel); border: 1px solid var(--rule-strong); border-radius: var(--radius); border-collapse: separate; border-spacing: 0; overflow: hidden; }
+table.grid th, table.grid td { padding: 10px 14px; text-align: left; vertical-align: top; border-right: 1px solid var(--rule); border-bottom: 1px solid var(--rule); }
+table.grid th:last-child, table.grid td:last-child { border-right: 0; }
+table.grid tr:last-child td { border-bottom: 0; }
+table.grid th { background: var(--water-wash); border-bottom-color: var(--rule-strong); font: 500 11px/1.4 var(--mono); letter-spacing: .09em; text-transform: uppercase; color: var(--ink); }
+table.grid td:first-child { font-weight: 600; background: var(--water-wash); }
+@media (min-width: 721px) { table.grid td:first-child { min-width: 150px; } } /* Short labels stay on one line. */
+/* Bullet lists inside a cell. */
+table.grid ul { margin: 0; padding-left: 18px; }
+table.grid li + li { margin-top: 8px; }
 
 /* Placeholder for content not written yet. Remove each one as its section is filled in. */
 .todo { padding: 12px 16px; border: 1.5px dashed var(--sand); border-radius: var(--radius-sm); background: var(--sand-wash); max-width: none; }
@@ -220,7 +231,38 @@ table.parts td:first-child { font-family: var(--mono); }
 .facts ul { margin: 0; padding-left: 18px; }
 .diagram { margin: 16px 0; padding: 12px; border: 1px solid var(--rule-strong); border-radius: var(--radius); background: var(--panel); }
 .diagram img { display: block; width: 100%; max-width: 640px; height: auto; margin: 0 auto; }
-table.parts + p { margin-top: 14px; }
+
+/* <figure class="diagram wide">: up to 1200px, past the edges of the text column. */
+.diagram.wide svg, .diagram.wide img { display: block; width: 100%; max-width: 1200px; height: auto; margin: 0 auto; }
+
+/* Page bar: the section, and a menu of its pages. The header scrolls away; this stays at the top. */
+.bar { position: sticky; top: 0; z-index: 30; background: var(--panel); border-bottom: 1px solid var(--rule-strong); }
+.bar .inner { max-width: calc(var(--wide) + 40px); margin: 0 auto; padding: 0 20px; display: flex; align-items: center; gap: 12px; }
+.bar .inner > a { padding: 10px 0; text-decoration: none; }
+.bar .inner > a:hover { text-decoration: underline; }
+.bar .sep { color: var(--rule-strong); }
+.bar details { position: relative; }
+.bar summary { padding: 10px 0; cursor: pointer; list-style: none; }
+.bar summary::-webkit-details-marker { display: none; }
+.bar summary::after { content: "▾"; margin-left: 8px; color: var(--water); }
+.bar summary:hover { color: var(--water); }
+.bar ul { position: absolute; top: calc(100% + 4px); left: -12px; width: 320px; max-width: calc(100vw - 40px); margin: 0; padding: 6px 0; list-style: none; border: 1px solid var(--rule-strong); border-radius: var(--radius); background: var(--paper); box-shadow: 0 8px 24px rgba(15, 27, 36, .18); }
+.bar li a { display: flex; gap: 10px; padding: 7px 12px; color: var(--muted); line-height: 1.35; text-decoration: none; }
+.bar li span { font-family: var(--mono); }
+.bar li a:hover { color: var(--ink); background: var(--panel); }
+.bar li a[aria-current="page"] { color: var(--ink); background: var(--water-wash); box-shadow: inset 3px 0 0 var(--water); }
+/* Links to a section stop below the bar instead of under it. */
+.bar ~ main [id] { scroll-margin-top: 64px; }
+@media (max-width: 720px) {
+  .bar .inner > a { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .bar details { position: static; flex: none; }
+  .bar ul { left: 20px; }
+}
+
+/* Previous and next cards at the bottom of a content page. */
+.pager { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: 64px; }
+.pager .card h3 { margin: 4px 0 0; padding: 0; }
+.pager .next { text-align: right; }
 
 /* Page contents: links to the sections of a long page. */
 .toc { margin: 20px 0 0; padding: 14px 18px; border: 1px solid var(--rule-strong); border-radius: var(--radius); background: var(--panel); }
@@ -244,7 +286,3 @@ table.parts + p { margin-top: 14px; }
 .toc-modal a { display: block; padding: 4px 8px; border-radius: var(--radius-sm); text-decoration: none; }
 .toc-modal a:hover { background: var(--water-wash); }
 .toc-modal a[aria-current="true"] { background: var(--water-wash); color: var(--ink); font-weight: 600; box-shadow: inset 3px 0 0 var(--water); }
-/* Grouped table: each entry is a full-width title row followed by a row of details. */
-table.grouped td:first-child { font-family: inherit; }
-table.grouped .row-title { padding: 18px 0 2px; border-bottom: 0; font: 600 16px/1.4 var(--sans); letter-spacing: 0; text-transform: none; color: var(--ink); }
-table.grouped .row-title span { font-family: var(--mono); color: var(--water); margin-right: 10px; }

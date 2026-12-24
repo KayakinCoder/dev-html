@@ -49,3 +49,13 @@
   dialog.addEventListener('click', e => { if (e.target === dialog) dialog.close(); });
   links.forEach(a => a.addEventListener('click', () => dialog.close()));
 })();
+
+// Page bar menu: closes on a click outside it or Escape. The menu is a plain <details>, so it opens without this.
+(function () {
+  const menu = document.querySelector('.bar details');
+  if (!menu) return;
+  document.addEventListener('click', e => { if (!menu.contains(e.target)) menu.open = false; });
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Escape' && menu.open) { menu.open = false; menu.querySelector('summary').focus(); }
+  });
+})();

@@ -18,9 +18,22 @@
     </nav>
   </div>
 </header>
+<nav class="bar" aria-label="Pages in this section">
+  <div class="inner">
+    <a href="index.html">Core Concepts</a>
+    <span class="sep" aria-hidden="true">/</span>
+    <details>
+      <summary>Miscellaneous</summary>
+      <ul>
+        <li><a href="caching.html">Caching</a></li>
+        <li><a href="cap-theorem.html">CAP Theorem</a></li>
+        <li><a href="miscellaneous.html" aria-current="page">Miscellaneous</a></li>
+      </ul>
+    </details>
+  </div>
+</nav>
 
-<main class="narrow">
-  <p class="label"><a href="index.html">← Core Concepts</a></p>
+<main>
   <h1>Miscellaneous</h1>
 
   <nav class="toc" aria-label="On this page">
@@ -50,23 +63,23 @@
   </dl>
   <p class="insight">💡 A VM virtualizes the hardware. A container virtualizes the operating system.</p>
   <figure class="diagram"><img src="img/miscellaneous-1.svg" alt="On the left, two virtual machines each hold an app and a guest operating system with its own kernel, on top of a hypervisor and hardware. On the right, three containers each hold an app, on top of a container runtime, a host operating system with a shared kernel, and hardware."></figure>
-  <table class="parts">
+  <table class="grid">
     <tr><th></th><th>VM</th><th>Container</th></tr>
     <tr><td>Kernel</td><td>Its own</td><td>Shared with the host</td></tr>
     <tr><td>Size</td><td>Gigabytes</td><td>Megabytes</td></tr>
-    <tr><td>Start time</td><td>Tens of seconds to minutes</td><td>About a second or less</td></tr>
+    <tr><td>Start Time</td><td>Tens of seconds to minutes</td><td>About a second or less</td></tr>
     <tr><td>Isolation</td><td>Stronger: a separate kernel per VM</td><td>Weaker: a kernel bug can cross containers</td></tr>
     <tr><td>Density</td><td>Tens per host</td><td>Hundreds per host</td></tr>
-    <tr><td>Can run</td><td>Any operating system</td><td>Only software built for the host's kernel</td></tr>
-    <tr><td>Good for</td><td>Strong isolation between tenants, a different operating system, legacy software</td><td>Packaging and shipping apps, fast scaling, many small services</td></tr>
+    <tr><td>Can Run</td><td>Any operating system</td><td>Only software built for the host's kernel</td></tr>
+    <tr><td>Good For</td><td>Strong isolation between tenants, a different operating system, legacy software</td><td>Packaging and shipping apps, fast scaling, many small services</td></tr>
   </table>
   <p>They are usually combined. In the cloud, containers run on VMs: the VM isolates one customer from another, and containers pack that customer's services onto it.</p>
 
   <section class="topic" id="how-we-got-here">
     <h3>How We Got Here</h3>
     <p>The same idea, sharing one machine among many users, applied at a smaller scale each time.</p>
-    <table class="parts">
-      <tr><th>When</th><th>What happened</th></tr>
+    <table class="grid">
+      <tr><th>When</th><th>What Happened</th></tr>
       <tr><td>1960s</td><td>IBM builds virtual machines for its mainframes. One computer is large and very expensive, so it is divided among many users, and each gets what looks like a machine of their own.</td></tr>
       <tr><td>Around 2000</td><td>VMware brings virtual machines to ordinary x86 servers. Companies consolidate many underused servers onto a few.</td></tr>
       <tr><td>2006</td><td>AWS launches EC2 and rents VMs by the hour. This is the start of the public cloud.</td></tr>
@@ -80,15 +93,15 @@
   <section class="topic" id="local-development">
     <h3>Local Development</h3>
     <p>The goal is the same in both eras: a development environment that matches production and is the same for everyone on the team.</p>
-    <table class="parts">
-      <tr><th></th><th>VM</th><th>Dev container</th></tr>
+    <table class="grid">
+      <tr><th></th><th>VM</th><th>Dev Container</th></tr>
       <tr><td>How</td><td>Vagrant reads a <code>Vagrantfile</code> and boots a Linux VM in VirtualBox. Ansible playbooks then install everything inside it.</td><td>A <code>devcontainer.json</code> file in the repository names an image and the tools to add. The editor builds the container and connects to it.</td></tr>
-      <tr><td>Setup time</td><td>Many minutes, since it installs a whole operating system</td><td>Seconds to a few minutes, mostly a cached image</td></tr>
+      <tr><td>Setup Time</td><td>Many minutes, since it installs a whole operating system</td><td>Seconds to a few minutes, mostly a cached image</td></tr>
       <tr><td>Cost</td><td>Reserves a fixed share of memory and disk</td><td>Uses only what its processes use</td></tr>
       <tr><td>Drift</td><td>VMs are long-lived, so each person's slowly diverges</td><td>Cheap to throw away and rebuild, so everyone stays the same</td></tr>
     </table>
     <p>My own path: about ten years ago I developed on a Windows machine inside a Linux VM, started by Vagrant on VirtualBox and provisioned with Ansible scripts. Today I use dev containers for the same job.</p>
-    <table class="parts">
+    <table class="grid">
       <tr><th>Tool</th><th>Role</th></tr>
       <tr><td>VirtualBox</td><td>The hypervisor. It runs the VM on the laptop.</td></tr>
       <tr><td>Vagrant</td><td>Automates the VM: one command creates, starts or destroys it from a config file.</td></tr>
@@ -129,7 +142,7 @@
     <dt>Options</dt>
     <dd><ul>
       <li>Block: use a bounded queue, and make the producer wait when it is full.</li>
-      <li>Reject: refuse new work with an error such as HTTP 429, and let the caller retry later. Also called load shedding.</li>
+      <li>Reject: refuse new work with an error such as HTTP <code>429</code>, and let the caller retry later. Also called load shedding.</li>
       <li>Drop: discard some work, such as the oldest or a sample, when losing it is acceptable.</li>
       <li>Pull: the consumer asks for work when it is ready. Kafka consumers work this way.</li>
     </ul></dd>
@@ -155,11 +168,11 @@
     </ul></dd>
   </dl>
   <figure class="diagram"><img src="img/miscellaneous-3.svg" alt="A circuit breaker has three states. Closed: calls go through. When too many fail it becomes open: calls fail fast. After a wait it becomes half-open and lets a few trial calls through. If a trial succeeds it closes, and if a trial fails it opens again."></figure>
-  <table class="parts">
+  <table class="grid">
     <tr><th>State</th><th>Behaviour</th></tr>
     <tr><td>Closed</td><td>Normal. Calls go through and failures are counted.</td></tr>
     <tr><td>Open</td><td>Calls fail immediately without reaching the dependency.</td></tr>
-    <tr><td>Half-open</td><td>After a wait, a few trial calls go through. Success closes the breaker; failure opens it again.</td></tr>
+    <tr><td>Half-Open</td><td>After a wait, a few trial calls go through. Success closes the breaker; failure opens it again.</td></tr>
   </table>
   <p>The names come from electrical circuits, which makes them easy to mix up: closed means current flows, so calls go through.</p>
 
@@ -179,11 +192,16 @@
       <li>Design the operation as a set, not a change: "set balance to 50" can be repeated, "add 10" cannot.</li>
     </ul></dd>
   </dl>
-  <table class="parts">
-    <tr><th>Idempotent</th><th>Not idempotent</th></tr>
-    <tr><td><code>GET</code>, <code>PUT</code>, <code>DELETE</code></td><td><code>POST</code> that creates a record</td></tr>
-    <tr><td><code>SET x = 5</code></td><td><code>SET x = x + 1</code></td></tr>
+  <table class="grid">
+    <tr><th></th><th>Idempotent</th><th>Not Idempotent</th></tr>
+    <tr><td>HTTP Method</td><td><code>GET</code>, <code>PUT</code>, <code>DELETE</code></td><td><code>POST</code> that creates a record</td></tr>
+    <tr><td>Database Update</td><td><code>SET x = 5</code></td><td><code>SET x = x + 1</code></td></tr>
   </table>
+
+  <nav class="pager" aria-label="Previous and next">
+    <a class="card" href="cap-theorem.html"><span class="label">← Previous</span><h3>CAP Theorem</h3></a>
+    <a class="card next" href="index.html"><span class="label">Core Concepts →</span><h3>All Pages</h3></a>
+  </nav>
 </main>
 <a class="to-top" href="#top" aria-label="Return to top">↑ Top</a>
 </body>
