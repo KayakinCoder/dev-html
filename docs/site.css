@@ -58,6 +58,10 @@ p { margin: 0 0 12px; max-width: 68ch; }
 /* Inline code, like backticks in Markdown: wrap the text in <code>. The shading is mixed from the text colour, so it works on any background and in dark mode. */
 code { font-family: var(--mono); padding: .15em .4em; border-radius: 4px; background: color-mix(in srgb, var(--ink) 10%, transparent); font-size: .875em; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
 
+/* Code block: <pre><code>. Long lines scroll sideways. */
+pre { margin: 16px 0; padding: 14px 16px; overflow-x: auto; border: 1px solid var(--rule-strong); border-radius: var(--radius); background: var(--panel); font-size: 14px; line-height: 1.55; }
+pre code { padding: 0; background: none; font-size: inherit; }
+
 /* Cards, side by side: three across at full width. One style for every page; a card that is a link (a.card) also gets a hover and an arrow. */
 .cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(280px, 100%), 1fr)); gap: 16px; margin: 24px 0 40px; }
 .card { position: relative; display: block; padding: 16px 18px 18px; border: 1px solid var(--rule-strong); border-radius: var(--radius); background: var(--panel); color: var(--ink); text-decoration: none; }

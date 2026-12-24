@@ -117,6 +117,7 @@ Content pages use these parts, all styled in `site.css`:
 | Key insight | `<p class="insight">💡 ...` | The one idea to take from a section. Use rarely. |
 | Steps | `<ol class="steps">` | An ordered procedure. |
 | Inline code | `<code>` | See [Inline Code](#inline-code). |
+| Code block | `<pre><code>` | A short code example. Use only when prose or a table would be less clear. |
 | Placeholder | `<p class="todo">` | A section that is planned but not written. |
 
 Ids are the heading text in lower case with hyphens. They must be unique on the page and match the contents box links.

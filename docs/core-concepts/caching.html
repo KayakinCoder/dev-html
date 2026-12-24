@@ -230,6 +230,19 @@
       </ul></dd>
     </dl>
     <figure class="diagram"><img src="img/caching-5.svg" alt="The app servers check the cache, read the database on a miss, then store the result in the cache."></figure>
+<pre><code>def get_user(user_id):
+    key = f"user:{user_id}"
+    cached = cache.get(key)
+    if cached is not None:
+        return cached  # hit
+
+    user = db.get_user(user_id)  # miss: read the database
+    cache.set(key, user, ttl=300)  # keep it for 5 minutes
+    return user
+
+def update_user(user_id, changes):
+    db.update_user(user_id, changes)
+    cache.delete(f"user:{user_id}")  # the next read reloads it</code></pre>
     <p>On a write, delete the key instead of updating it. Two writers updating the cache can arrive in the wrong order and leave an old value behind. A delete just forces the next read to reload.</p>
   </section>
 
